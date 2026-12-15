@@ -8,3 +8,5 @@ A page where teachers build their own Heart Hotel from the "Love Is a Human Thin
 Try it locally: `python3 -m http.server 8790 --directory docs`
 
 Chat helper: `cd chat && npm install && npm test`. To go live: `npx wrangler secret put ANTHROPIC_API_KEY`, then `npm run deploy`, then put the Worker address plus `/v1/customize` in `CHAT_URL`.
+
+Live page: https://amberbellou.github.io/heart-hotel/ (GitHub Pages, from the `docs` folder on `master`; push to update).
