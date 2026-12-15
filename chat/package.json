@@ -1,0 +1,10 @@
+{
+  "name": "heart-hotel-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Make it yours helper for the Heart Hotel page (Cloudflare Worker calling the Claude API). Stores nothing.",
+  "scripts": { "test": "node --test test/", "dev": "wrangler dev --port 8791", "deploy": "wrangler deploy" },
+  "dependencies": { "@anthropic-ai/sdk": "^1.6.0" },
+  "devDependencies": { "wrangler": "^4" }
+}

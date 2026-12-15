@@ -1,0 +1,14 @@
+# Heart Hotel "Make it yours" helper. Stores nothing.
+name = "heart-hotel-chat"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Browser origins allowed to call the helper (comma separated).
+ALLOWED_ORIGINS = "https://amberbellou.github.io,http://localhost:8790,http://127.0.0.1:8790"
+MODEL = "claude-sonnet-5-5"
+
+# No request logging: what teachers type is never written to logs.
+[observability]
+enabled = false

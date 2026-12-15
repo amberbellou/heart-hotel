@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Heart Hotel</title>
+<style>
+:root{
+  --bg:#FDF1F2; --wall:#F7D9DC; --roof:#E8566C; --accent:#E8566C; --window:#FFF8EC; --ink:#4B3A2E; --soft:#8A7466;
+  --card:#ffffff; --line:#EAD9DA;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Avenir Next','Segoe UI','Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select{color:#4B3A2E;background:#fff}
+header h1 input{color:var(--ink)}
+header{padding:18px 24px 6px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px}
+header h1{margin:0;font-size:30px}
+header h1 input{font:inherit;font-weight:700;border:none;background:transparent;width:min(560px,80vw);border-bottom:2px dashed transparent}
+header h1 input:hover,header h1 input:focus{border-bottom-color:var(--accent);outline:none}
+header p{margin:0 0 6px;color:var(--soft)}
+.tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:2px solid var(--accent);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600}
+.btn.solid{background:var(--accent);color:#fff}
+.btn.small{padding:3px 10px;font-size:14px}
+.btn.ghost{border-color:var(--line)}
+main{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(340px,1fr);gap:20px;padding:10px 24px 120px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+#drawing{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:900px){#drawing{position:static;max-height:none}}
+#drawing svg{width:100%;height:auto;display:block}
+h2{font-size:20px;margin:4px 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.hint{color:var(--soft);font-size:14px;margin:2px 0 8px}
+.floor{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.floorhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.floorhead .num{font-weight:700;color:var(--accent);min-width:58px}
+.floorhead input{flex:1;min-width:140px;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.rooms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.room{border:2px solid var(--line);background:var(--window);color:#4B3A2E;border-radius:10px;padding:4px 10px;cursor:pointer}
+.room.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:#fff;color:#4B3A2E;border-radius:999px;padding:4px 11px;cursor:pointer;font-size:15px;text-align:left}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.own{border-style:dashed}
+.ownrow{display:flex;gap:6px;margin-top:6px}
+.ownrow input{flex:1;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.field{margin:14px 0 4px;padding-top:10px;border-top:1px dashed var(--line)}
+.field:first-of-type{border-top:none}
+.test label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
+.score{font-weight:700;color:var(--accent)}
+#roomEditor .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#roomEditor .top input{font-size:20px;font-weight:700;border:none;border-bottom:2px dashed var(--line);padding:2px 4px;min-width:120px;flex:1}
+select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff}
+.empty{color:var(--soft);font-style:italic}
+/* chat */
+#chatBtn{position:fixed;right:20px;bottom:20px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+#chat{position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 40px));max-height:70vh;display:none;flex-direction:column;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#chat.open{display:flex}
+#chatLog{overflow:auto;flex:1;min-height:120px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.msg{padding:7px 11px;border-radius:14px;max-width:88%;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff}
+.msg.bot{align-self:flex-start;background:var(--wall)}
+#chatForm{display:flex;gap:6px}
+#chatForm input{flex:1;border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+.ideas{display:flex;flex-wrap:wrap;gap:5px}
+.ideas button{font-size:13px}
+.note{font-size:13px;color:var(--soft)}
+/* print */
+#printOut{display:none}
+@media print{
+  header .tools, #editor, #chatBtn, #chat, .noprint{display:none !important}
+  main{display:block;padding:0}
+  .panel{border:none;padding:0}
+  #printOut{display:block}
+  body{background:#fff}
+  .pfloor{break-inside:avoid;margin:10px 0}
+  .proom{break-inside:avoid;margin:6px 0 10px 14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><input id="hotelName" aria-label="Hotel name" maxlength="60"></h1>
+    <p>You are the concierge. Each floor is a kind of closeness. Each room is a person.</p>
+  </div>
+  <div class="tools">
+    <button class="btn" id="printBtn">Print or save as PDF</button>
+    <button class="btn ghost" id="saveBtn">Download my hotel</button>
+    <label class="btn ghost" style="display:inline-block">Open a saved hotel<input type="file" id="openFile" accept=".json,application/json" hidden></label>
+    <button class="btn ghost" id="resetBtn">Start over</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="drawing" aria-label="Drawing of your hotel"></section>
+
+  <section id="editor">
+    <div class="panel">
+      <h2>Floors</h2>
+      <p class="hint">Floor 1 sits right above the lobby, closest to you. Put the people you are most devoted to there. Higher floors can hold other kinds of love, like students or colleagues.</p>
+      <div id="floors"></div>
+      <h3>Add a floor</h3>
+      <div class="chips" id="floorIdeas"></div>
+      <div class="ownrow"><input id="floorOwn" placeholder="Or type your own floor name" maxlength="50"><button class="btn small" id="floorOwnAdd">Add</button></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px" id="roomEditor"></div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Lobby rules</h2>
+      <p class="hint">Rules that protect everyone in your hotel, you included. Pick some or type your own.</p>
+      <div id="lobby"></div>
+    </div>
+  </section>
+
+  <section id="printOut"></section>
+</main>
+
+<button class="btn solid" id="chatBtn" aria-expanded="false" aria-controls="chat">Make it yours</button>
+<div class="panel" id="chat" role="dialog" aria-label="Make it yours">
+  <div style="display:flex;align-items:center;gap:8px"><strong style="flex:1">Make it yours</strong><button class="btn small ghost" id="chatClose">Close</button></div>
+  <p class="note" id="chatNote"></p>
+  <div class="ideas" id="chatIdeas"></div>
+  <div id="chatLog" aria-live="polite"></div>
+  <form id="chatForm"><input id="chatIn" maxlength="300" placeholder="Tell me what to change" autocomplete="off"><button class="btn small solid">Send</button></form>
+</div>
+
+<script>
+/* ================= settings ================= */
+const CHAT_URL = "";   // set to the chat helper's address once it is live, e.g. https://heart-hotel-chat.<account>.workers.dev/v1/customize
+const STORE = "heartHotel.v1";
+
+/* ================= starter choices (10 each) ================= */
+const FLOOR_IDEAS = ["My own room (self-love)","Family I live with","My partner","Extended family","Close friends","My students","Colleagues","My students' families","Mentors and teachers","Neighbours and community"];
+
+const BASE_FIELDS = [
+ {key:"door", label:"The door", q:"How is the door between you and this person?", opts:[
+  "Wide open: come and go as you like","Open, but knock first","Open at set times","Ajar: I check in now and then","Open when you ask for help",
+  "I come to your door, you don't come to mine","Closed for now, but I still say hello","Locked, because there is real danger","You hold the key and choose when to open","Glass door: we see each other, with space between us"]},
+ {key:"carry", label:"Bags I help carry", q:"What do you help this person carry?", opts:[
+  "Homework and school worries","Feeling left out","Big feelings after a hard day","Family changes","Worries about friends",
+  "Tiredness and stress","Learning a new language or place","Fear of making mistakes","Grief or loss","Nothing for now: they carry their own bags well"]},
+ {key:"advice", label:"Advice I offer, never force", q:"How do you suggest without forcing?", opts:[
+  "\"Have you thought about trying...?\"","Show the map: the options, then they choose","Tell a story from my own life","Point them to someone who knows more","Ask what they think first",
+  "Offer a book, video or other resource","Help them make a plan, one step at a time","Remind them of what worked before","Wait until they ask","Say what I see, then let it go"]},
+ {key:"boundary", label:"My boundary", q:"What boundary keeps this room safe for both of you?", opts:[
+  "I don't share my personal phone number","We meet in shared spaces, not alone behind a closed door","I keep school time and home time apart","I don't keep secrets that could hurt someone","I say no to things that go against my values",
+  "I take a pause before I reply when I'm upset","I don't do the work for them","Hugs only when they offer one","I won't fix everything: some things are theirs to solve","I keep their stories private unless someone is in danger"]},
+ {key:"service", label:"Room service", q:"How do you show this person care?", opts:[
+  "A warm greeting by name","Noticing when something is off","Listening without fixing","Celebrating small wins","A high five, fist bump or hug (their choice)",
+  "Remembering what matters to them","Kind words written down","Making time just for them","Saying sorry when I get it wrong","Laughing together"]},
+ {key:"desk", label:"Calls to the front desk", q:"How often does this person ring you, and how do you answer?", opts:[
+  "Many times a day, and I always pick up","Every day","A few times a week","Only when something big happens","Rarely, but I check in on them",
+  "They call, and I answer within my work hours","They call a lot, and I'm learning to set limits","They don't call yet: I'm building trust","We have a regular time to talk","I call them more than they call me"]}
+];
+
+const LOBBY_OPTS = ["Everyone is welcome here","No put-downs, about anyone","We knock before we enter","Phones away when we are together","Mistakes are part of learning",
+ "We say sorry and make it right","Real danger outside: the door closes","Everyone's culture belongs here","The concierge rests too","We help each other carry bags"];
+
+const TEST_QS = [
+ "Is my door open so this person can grow and enjoy their life?",
+ "When I close it, is it because of real danger, and not to keep power?",
+ "Do my rules protect everyone, me included?",
+ "Am I suggesting, and not forcing?"
+];
+
+const THEMES = {
+  rose:{bg:"#FDF1F2",wall:"#F7D9DC",roof:"#E8566C",accent:"#E8566C",window:"#FFF8EC",decor:["💗","🌷"]},
+  beach:{bg:"#EAF7FB",wall:"#F6E7C8",roof:"#2E9CCA",accent:"#E9825B",window:"#FFFFFF",decor:["🌴","🐚","☀️"]},
+  forest:{bg:"#EEF5EC",wall:"#D9E8D2",roof:"#4F7A4A",accent:"#3E8E5E",window:"#FFF9E8",decor:["🌲","🍄","🦉"]},
+  night:{bg:"#1F2340",wall:"#3B4170",roof:"#F2C14E",accent:"#F2C14E",window:"#FFE9A8",decor:["🌙","⭐","✨"],ink:"#F4F1FF",soft:"#C8C3E8",card:"#2A2F55",line:"#4B5185"},
+  candy:{bg:"#FFF0FA",wall:"#FFD6EE",roof:"#9B6BFF",accent:"#FF5FA2",window:"#FFFFFF",decor:["🍭","🧁","🍬"]},
+  garden:{bg:"#F3F9EC",wall:"#FCE9D6",roof:"#7BB661",accent:"#D9727C",window:"#FFFFFF",decor:["🌼","🦋","🌿"]},
+  snow:{bg:"#F1F6FB",wall:"#DDE9F5",roof:"#5B7DB1",accent:"#5B7DB1",window:"#FFFFFF",decor:["❄️","⛄","🧣"]},
+  sunset:{bg:"#FFF3E8",wall:"#FFD9B8",roof:"#E2574C",accent:"#F08A24",window:"#FFF8EC",decor:["🌅","🧡","🌺"]}
+};
+
+/* ================= state ================= */
+const uid = () => Math.random().toString(36).slice(2,9);
+function fresh(){
+  return {
+    name:"My Heart Hotel",
+    theme:{...THEMES.rose},
+    floors:[
+      {id:uid(), name:"Family I live with", rooms:[]},
+      {id:uid(), name:"Close friends", rooms:[]},
+      {id:uid(), name:"My students", rooms:[]}
+    ],
+    extraOpts:{},      // field key -> [your own starter choices added by you or the helper]
+    customFields:[],   // {key,label,q,opts:[]}
+    fieldLabels:{},    // key -> renamed label
+    lobby:[],
+    selected:null      // room id
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(STORE)) || fresh(); } catch(e){ S = fresh(); }
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){} };
+
+const allFields = () => BASE_FIELDS.concat(S.customFields || []);
+const labelOf = f => (S.fieldLabels && S.fieldLabels[f.key]) || f.label;
+const optsOf = f => (f.opts || []).concat((S.extraOpts && S.extraOpts[f.key]) || []);
+function findRoom(id){ for (const fl of S.floors) for (const r of fl.rooms) if (r.id === id) return {fl, r}; return null; }
+
+/* ================= helpers ================= */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const el = (tag, attrs={}, kids=[]) => { const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const k of [].concat(kids)) if (k) e.append(k); return e; };
+const isHex = c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
+
+function applyTheme(){
+  const t = S.theme || THEMES.rose, r = document.documentElement.style;
+  r.setProperty("--bg", t.bg); r.setProperty("--wall", t.wall); r.setProperty("--roof", t.roof);
+  r.setProperty("--accent", t.accent); r.setProperty("--window", t.window);
+  r.setProperty("--ink", t.ink || "#4B3A2E"); r.setProperty("--soft", t.soft || "#8A7466");
+  r.setProperty("--card", t.card || "#ffffff"); r.setProperty("--line", t.line || "#EAD9DA");
+}
+
+/* door colour from the first door choice */
+function doorKind(r){
+  const d = ((r.answers || {}).door || [])[0] || "";
+  if (/locked|danger/i.test(d)) return "locked";
+  if (/closed/i.test(d)) return "closed";
+  if (/knock|set times|ajar|ask for help|come to your door|key|glass/i.test(d)) return "knock";
+  if (d) return "open";
+  return "none";
+}
+const DOOR_COL = {open:"#5DB37E", knock:"#F2B544", closed:"#A79C98", locked:"#C9483F", none:"#D9CFCB"};
+
+/* ================= drawing ================= */
+function drawHotel(){
+  const t = S.theme, W = 600, FH = 104, LOB = 140, ROOF = 92;
+  const floors = S.floors, H = ROOF + floors.length*FH + LOB + 20;
+  let g = "";
+  g += `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
+  // roof
+  g += `<path d="M40,${ROOF} L${W/2},14 L${W-40},${ROOF} Z" fill="${t.roof}"/>`;
+  g += `<rect x="${W/2-150}" y="${ROOF-46}" width="300" height="38" rx="10" fill="${t.window}" stroke="${t.roof}" stroke-width="3"/>`;
+  g += `<text x="${W/2}" y="${ROOF-21}" text-anchor="middle" font-size="19" font-weight="700" fill="#4B3A2E">${esc(S.name).slice(0,60)}</text>`;
+  (t.decor || []).slice(0,6).forEach((d,i,arr) => { const x = 60 + i*((W-120)/Math.max(1,arr.length-1||1)); g += `<text x="${arr.length===1?W/2:x}" y="${ROOF+4}" text-anchor="middle" font-size="24">${esc(d)}</text>`; });
+  // floors, top floor first
+  for (let i = floors.length-1; i >= 0; i--){
+    const fl = floors[i], y = ROOF + (floors.length-1-i)*FH;
+    g += `<rect x="40" y="${y}" width="${W-80}" height="${FH}" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
+    g += `<text x="52" y="${y+20}" font-size="13" font-weight="700" fill="${t.roof}">Floor ${i+1}: ${esc(fl.name).slice(0,48)}</text>`;
+    const n = Math.max(fl.rooms.length, 1), slot = (W-104)/Math.max(n,4);
+    if (!fl.rooms.length) g += `<text x="${W/2}" y="${y+64}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No rooms yet</text>`;
+    fl.rooms.forEach((r,j) => {
+      const x = 52 + j*slot, w = Math.min(slot-10, 118), sel = S.selected === r.id;
+      const dk = doorKind(r);
+      g += `<g class="svgroom" data-room="${r.id}" style="cursor:pointer">`;
+      g += `<rect x="${x}" y="${y+28}" width="${w}" height="66" rx="8" fill="${t.window}" stroke="${sel ? t.accent : "#00000022"}" stroke-width="${sel?4:1.5}"/>`;
+      g += `<rect x="${x+w/2-11}" y="${y+56}" width="22" height="38" rx="3" fill="${DOOR_COL[dk]}"/>`;
+      if (dk === "knock") g += `<rect x="${x+w/2-11}" y="${y+56}" width="11" height="38" fill="#ffffff55"/>`;
+      if (dk === "locked") g += `<circle cx="${x+w/2+5}" cy="${y+76}" r="3" fill="#fff"/>`;
+      g += `<text x="${x+w/2}" y="${y+47}" text-anchor="middle" font-size="13" font-weight="700" fill="#4B3A2E">${esc(r.name).slice(0,14)}</text>`;
+      g += `</g>`;
+    });
+  }
+  // lobby
+  const ly = ROOF + floors.length*FH;
+  g += `<rect x="40" y="${ly}" width="${W-80}" height="${LOB}" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
+  g += `<text x="52" y="${ly+20}" font-size="13" font-weight="700" fill="${t.roof}">Lobby</text>`;
+  // front door
+  g += `<rect x="${W/2-34}" y="${ly+58}" width="68" height="82" rx="34" fill="${t.roof}"/><rect x="${W/2-28}" y="${ly+66}" width="56" height="74" rx="28" fill="${t.window}"/><line x1="${W/2}" y1="${ly+66}" x2="${W/2}" y2="${ly+140}" stroke="${t.roof}" stroke-width="3"/>`;
+  // concierge desk + heart
+  g += `<rect x="70" y="${ly+92}" width="130" height="40" rx="6" fill="${t.roof}"/><text x="135" y="${ly+117}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">CONCIERGE (YOU)</text>`;
+  g += `<circle cx="135" cy="${ly+66}" r="20" fill="#F3C9A8"/><circle cx="128" cy="${ly+63}" r="2.6" fill="#4B3A2E"/><circle cx="142" cy="${ly+63}" r="2.6" fill="#4B3A2E"/><path d="M128,${ly+72} Q135,${ly+78} 142,${ly+72}" stroke="#4B3A2E" stroke-width="2" fill="none"/>`;
+  // lobby rules sign
+  const rules = S.lobby.slice(0,4);
+  g += `<rect x="${W-230}" y="${ly+30}" width="180" height="${24+Math.max(1,rules.length)*17}" rx="6" fill="${t.window}" stroke="${t.roof}"/>`;
+  g += `<text x="${W-140}" y="${ly+46}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.roof}">LOBBY RULES</text>`;
+  if (!rules.length) g += `<text x="${W-140}" y="${ly+64}" text-anchor="middle" font-size="11" fill="#8A7466" font-style="italic">Add some below</text>`;
+  rules.forEach((r,i) => g += `<text x="${W-222}" y="${ly+64+i*17}" font-size="11" fill="#4B3A2E">• ${esc(r).slice(0,28)}</text>`);
+  if (S.lobby.length > 4) g += `<text x="${W-140}" y="${ly+64+4*17}" text-anchor="middle" font-size="10" fill="#8A7466">+ ${S.lobby.length-4} more</text>`;
+  g += `<rect x="20" y="${ly+LOB}" width="${W-40}" height="10" rx="5" fill="${t.roof}"/>`;
+  // legend
+  const leg = [["open","Open"],["knock","Knock first"],["closed","Closed for now"],["locked","Locked: danger"]];
+  let lg = `<div class="hint noprint" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">Door colours:` + leg.map(([k,l]) => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${DOOR_COL[k]};vertical-align:-1px"></span> ${l}</span>`).join("") + `</div>`;
+  document.getElementById("drawing").innerHTML = `<svg viewBox="0 0 ${W} ${H+12}" role="img" aria-label="Your hotel with ${floors.length} floors">${g}</svg>` + lg + `<p class="hint noprint">Tap a room in the drawing to fill it in.</p>`;
+  document.querySelectorAll(".svgroom").forEach(n => n.addEventListener("click", () => { S.selected = n.dataset.room; render(); document.getElementById("roomEditor").scrollIntoView({behavior:"smooth", block:"start"}); }));
+}
+
+/* ================= chips widget ================= */
+function chipPicker(options, chosen, onChange, placeholder){
+  const wrap = el("div");
+  const chips = el("div", {class:"chips"});
+  const all = options.concat(chosen.filter(c => !options.includes(c)));
+  all.forEach(o => {
+    const on = chosen.includes(o);
+    chips.append(el("button", {class:"chip" + (options.includes(o) ? "" : " own"), type:"button", "aria-pressed": on ? "true" : "false", text:o,
+      onclick:() => { const next = on ? chosen.filter(c => c !== o) : chosen.concat([o]); onChange(next); }}));
+  });
+  const inp = el("input", {placeholder: placeholder || "Or type your own", maxlength:"120"});
+  const add = () => { const v = inp.value.trim(); if (!v) return; if (!chosen.includes(v)) onChange(chosen.concat([v])); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
+  wrap.append(chips, el("div", {class:"ownrow"}, [inp, el("button", {class:"btn small", type:"button", text:"Add", onclick:add})]));
+  return wrap;
+}
+
+/* ================= editor ================= */
+function renderFloors(){
+  const box = document.getElementById("floors"); box.innerHTML = "";
+  S.floors.forEach((fl, i) => {
+    const name = el("input", {value: fl.name, "aria-label":`Name of floor ${i+1}`, maxlength:"50"});
+    name.addEventListener("change", () => { fl.name = name.value.trim() || fl.name; render(); });
+    const head = el("div", {class:"floorhead"}, [
+      el("span", {class:"num", text:`Floor ${i+1}`}), name,
+      el("button", {class:"btn small ghost", type:"button", text:"Down", title:"Move closer to the lobby", onclick:() => { if (i>0){ [S.floors[i-1], S.floors[i]] = [S.floors[i], S.floors[i-1]]; render(); } }}),
+      el("button", {class:"btn small ghost", type:"button", text:"Up", title:"Move further from the lobby", onclick:() => { if (i<S.floors.length-1){ [S.floors[i+1], S.floors[i]] = [S.floors[i], S.floors[i+1]]; render(); } }}),
+      el("button", {class:"btn small ghost", type:"button", text:"Remove", onclick:() => { if (!fl.rooms.length || confirm(`Remove "${fl.name}" and its ${fl.rooms.length} room(s)?`)){ S.floors.splice(i,1); render(); } }})
+    ]);
+    const rooms = el("div", {class:"rooms"});
+    fl.rooms.forEach(r => rooms.append(el("button", {class:"room" + (S.selected === r.id ? " sel" : ""), type:"button", text:r.name, onclick:() => { S.selected = r.id; render(); }})));
+    const ri = el("input", {placeholder:"Add a person (first name or nickname)", maxlength:"30"});
+    const addRoom = () => { const v = ri.value.trim(); if (!v) return; const r = {id:uid(), name:v, answers:{}, test:[]}; fl.rooms.push(r); S.selected = r.id; render(); };
+    ri.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); addRoom(); } });
+    box.append(el("div", {class:"floor"}, [head, rooms, el("div", {class:"ownrow"}, [ri, el("button", {class:"btn small", type:"button", text:"Add room", onclick:addRoom})])]));
+  });
+  if (!S.floors.length) box.append(el("p", {class:"empty", text:"No floors yet. Add one below."}));
+  const ideas = document.getElementById("floorIdeas"); ideas.innerHTML = "";
+  FLOOR_IDEAS.concat((S.extraOpts && S.extraOpts.floors) || []).forEach(f => ideas.append(el("button", {class:"chip", type:"button", text:"+ " + f, onclick:() => { S.floors.push({id:uid(), name:f, rooms:[]}); render(); }})));
+}
+
+function renderRoom(){
+  const box = document.getElementById("roomEditor"); box.innerHTML = "";
+  const found = S.selected && findRoom(S.selected);
+  if (!found){ box.append(el("h2", {text:"Rooms"}), el("p", {class:"empty", text:"Add a person to a floor, or tap a room, to fill in their room."})); return; }
+  const {fl, r} = found;
+  r.answers = r.answers || {}; r.test = r.test || [];
+  const nm = el("input", {value:r.name, "aria-label":"Room name", maxlength:"30"});
+  nm.addEventListener("change", () => { r.name = nm.value.trim() || r.name; render(); });
+  const mv = el("select", {"aria-label":"Move to floor"});
+  S.floors.forEach((f,i) => { const o = el("option", {value:f.id, text:`Floor ${i+1}: ${f.name}`}); if (f.id === fl.id) o.selected = true; mv.append(o); });
+  mv.addEventListener("change", () => { const to = S.floors.find(f => f.id === mv.value); fl.rooms = fl.rooms.filter(x => x.id !== r.id); to.rooms.push(r); render(); });
+  box.append(el("div", {class:"top"}, [el("span", {text:"Room:"}), nm, mv,
+    el("button", {class:"btn small ghost", type:"button", text:"Remove room", onclick:() => { if (confirm(`Remove ${r.name}'s room?`)){ fl.rooms = fl.rooms.filter(x => x.id !== r.id); S.selected = null; render(); } }})]));
+  box.append(el("p", {class:"hint", text:"Pick as many as fit, or type your own. Use a first name or nickname only."}));
+  allFields().forEach(f => {
+    const chosen = r.answers[f.key] || [];
+    box.append(el("div", {class:"field"}, [
+      el("h3", {text: labelOf(f)}), el("p", {class:"hint", text: f.q || ""}),
+      chipPicker(optsOf(f), chosen, next => { r.answers[f.key] = next; render(); })
+    ]));
+  });
+  const test = el("div", {class:"field test"}, [el("h3", {text:"The Concierge Test"}), el("p", {class:"hint", text:"Look at this room as a whole. Tick each one that is true."})]);
+  TEST_QS.forEach((q,i) => {
+    const cb = el("input", {type:"checkbox"}); cb.checked = !!r.test[i];
+    cb.addEventListener("change", () => { r.test[i] = cb.checked; render(); });
+    test.append(el("label", {}, [cb, el("span", {text:q})]));
+  });
+  const n = TEST_QS.filter((_,i) => r.test[i]).length;
+  test.append(el("p", {}, [el("span", {class:"score", text:`${n} of 4`}), document.createTextNode(n === 4 ? " This room feels like love: safe and free." : " If one is not true yet, what would you change in this room?")]));
+  box.append(test);
+}
+
+function renderLobby(){
+  const box = document.getElementById("lobby"); box.innerHTML = "";
+  box.append(chipPicker(LOBBY_OPTS.concat((S.extraOpts && S.extraOpts.lobby) || []), S.lobby, next => { S.lobby = next; render(); }, "Or type your own rule"));
+}
+
+function renderPrint(){
+  const out = document.getElementById("printOut"); out.innerHTML = "";
+  out.append(el("h2", {text:"Lobby rules"}), el("p", {text: S.lobby.length ? S.lobby.join(" · ") : "None yet"}));
+  S.floors.forEach((fl,i) => {
+    const d = el("div", {class:"pfloor"}, [el("h2", {text:`Floor ${i+1}: ${fl.name}`})]);
+    if (!fl.rooms.length) d.append(el("p", {class:"empty", text:"No rooms yet"}));
+    fl.rooms.forEach(r => {
+      const pr = el("div", {class:"proom"}, [el("h3", {text:r.name})]);
+      allFields().forEach(f => { const a = (r.answers || {})[f.key] || []; if (a.length) pr.append(el("p", {}, [el("strong", {text: labelOf(f) + ": "}), document.createTextNode(a.join("; "))])); });
+      pr.append(el("p", {}, [el("strong", {text:"Concierge Test: "}), document.createTextNode(`${TEST_QS.filter((_,k) => (r.test||[])[k]).length} of 4`)]));
+      d.append(pr);
+    });
+    out.append(d);
+  });
+}
+
+function render(){
+  applyTheme();
+  document.getElementById("hotelName").value = S.name;
+  drawHotel(); renderFloors(); renderRoom(); renderLobby(); renderPrint(); save();
+}
+
+/* ================= toolbar ================= */
+document.getElementById("hotelName").addEventListener("change", e => { S.name = e.target.value.trim() || "My Heart Hotel"; render(); });
+document.getElementById("floorOwnAdd").addEventListener("click", () => { const i = document.getElementById("floorOwn"); const v = i.value.trim(); if (v){ S.floors.push({id:uid(), name:v, rooms:[]}); i.value = ""; render(); } });
+document.getElementById("floorOwn").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("floorOwnAdd").click(); });
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type:"application/json"});
+  const a = el("a", {href: URL.createObjectURL(blob), download: (S.name || "heart-hotel").replace(/[^\w -]/g,"").trim() + ".json"}); a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById("openFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { const d = JSON.parse(t); if (!Array.isArray(d.floors)) throw 0; S = Object.assign(fresh(), d); render(); } catch(err){ alert("That file is not a saved Heart Hotel."); } });
+});
+document.getElementById("resetBtn").addEventListener("click", () => { if (confirm("Start a new, empty hotel? Your current hotel on this device will be cleared.")){ S = fresh(); render(); } });
+
+/* ================= make it yours (chat) ================= */
+const chatBox = document.getElementById("chat"), chatLog = document.getElementById("chatLog");
+document.getElementById("chatBtn").addEventListener("click", () => { const open = !chatBox.classList.contains("open"); chatBox.classList.toggle("open", open); document.getElementById("chatBtn").setAttribute("aria-expanded", open); if (open) document.getElementById("chatIn").focus(); });
+document.getElementById("chatClose").addEventListener("click", () => { chatBox.classList.remove("open"); document.getElementById("chatBtn").setAttribute("aria-expanded", "false"); });
+document.getElementById("chatNote").textContent = CHAT_URL
+  ? "Tell the helper what to change: the look, new choices, or a new question. The helper is an AI model. It only sees what you type here, never your rooms. Please don't type people's names here."
+  : "Tell me what to change: the look, new choices, or a new question. Please don't type people's names here.";
+["Make it a beach hotel","Add \"I bring snacks\" to room service","Add a question: what they taught me","Make it look like a night sky"].forEach(t =>
+  document.getElementById("chatIdeas").append(el("button", {class:"btn small ghost", type:"button", text:t, onclick:() => { document.getElementById("chatIn").value = t; document.getElementById("chatForm").requestSubmit(); }})));
+function say(who, text){ chatLog.append(el("div", {class:"msg " + who, text})); chatLog.scrollTop = chatLog.scrollHeight; }
+say("bot", "Hi! I can change how your hotel looks, add your own choices to any question, or add a new question to every room. What would you like?");
+
+function fieldKeyFrom(text){
+  const t = text.toLowerCase();
+  if (/lobby|rule/.test(t)) return "lobby";
+  if (/floor/.test(t)) return "floors";
+  if (/door/.test(t)) return "door";
+  if (/carry|bag/.test(t)) return "carry";
+  if (/advice|suggest/.test(t)) return "advice";
+  if (/boundar/.test(t)) return "boundary";
+  if (/room service|service|care/.test(t)) return "service";
+  if (/desk|call|ring/.test(t)) return "desk";
+  for (const f of S.customFields) if (t.includes(f.label.toLowerCase())) return f.key;
+  return null;
+}
+
+/* Applies the helper's changes. Only these kinds of change are possible: it never runs code. */
+function applyOps(ops){
+  const did = [];
+  if (ops.theme && typeof ops.theme === "object"){
+    // Start from the light defaults so text stays readable, then take the helper's colours.
+    const th = {ink:"#4B3A2E", soft:"#8A7466", card:"#ffffff", line:"#EAD9DA", ...S.theme};
+    if (!isHex(ops.theme.card) && !isHex(ops.theme.ink)) { th.ink = "#4B3A2E"; th.soft = "#8A7466"; th.card = "#ffffff"; th.line = "#EAD9DA"; }
+    ["bg","wall","roof","accent","window","ink","soft","card","line"].forEach(k => { if (isHex(ops.theme[k])) th[k] = ops.theme[k]; });
+    if (Array.isArray(ops.theme.decor)) th.decor = ops.theme.decor.filter(d => typeof d === "string" && d.length <= 8).slice(0,6);
+    S.theme = th; did.push("look");
+  }
+  if (typeof ops.hotel_name === "string" && ops.hotel_name.trim()){ S.name = ops.hotel_name.trim().slice(0,60); did.push("name"); }
+  (Array.isArray(ops.add_options) ? ops.add_options : []).slice(0,20).forEach(o => {
+    if (!o || typeof o.text !== "string" || !o.text.trim()) return;
+    const key = ["lobby","floors"].includes(o.field) || allFields().some(f => f.key === o.field) ? o.field : null; if (!key) return;
+    S.extraOpts[key] = S.extraOpts[key] || [];
+    const txt = o.text.trim().slice(0,120);
+    if (!S.extraOpts[key].includes(txt)) S.extraOpts[key].push(txt); did.push("choices");
+  });
+  (Array.isArray(ops.add_fields) ? ops.add_fields : []).slice(0,3).forEach(f => {
+    if (!f || typeof f.label !== "string" || !f.label.trim()) return;
+    S.customFields.push({key:"c_" + uid(), label:f.label.trim().slice(0,60), q:typeof f.question === "string" ? f.question.slice(0,160) : "", opts:(Array.isArray(f.options) ? f.options : []).filter(x => typeof x === "string").slice(0,10).map(x => x.slice(0,120))});
+    did.push("question");
+  });
+  (Array.isArray(ops.rename_fields) ? ops.rename_fields : []).slice(0,8).forEach(f => {
+    if (f && typeof f.label === "string" && allFields().some(x => x.key === f.field)){ S.fieldLabels[f.field] = f.label.trim().slice(0,60); did.push("labels"); }
+  });
+  render();
+  return did;
+}
+
+/* Works without the online helper: handles the most common requests. */
+function localHelper(text){
+  const t = text.toLowerCase();
+  let m;
+  if (!/^\s*add\b/i.test(text)){
+    const words = {night:/\b(night|dark|stars?|moon)\b/, beach:/\b(beach|ocean|sea|summer)\b/, garden:/\b(garden|flowers?|spring)\b/, candy:/\b(candy|sweet|pink|purple)\b/,
+      snow:/\b(snow|winter|ice)\b/, forest:/\b(forest|trees?|woods?)\b/, sunset:/\b(sunset|orange)\b/, rose:/\b(rose|reset|original|default)\b/};
+    for (const [name, re] of Object.entries(words)) if (re.test(t)) return {reply:`Done. Your hotel has the ${name} look now.`, theme:THEMES[name]};
+  }
+  m = text.match(/(?:call|name|rename)\s+(?:my|the)?\s*hotel\s+(?:to\s+)?["“]?(.+?)["”]?\s*$/i);
+  if (m) return {reply:`Your hotel is now called ${m[1]}.`, hotel_name:m[1]};
+  m = text.match(/add\s+(?:a|an)?\s*(?:new\s+)?question[:\s]+["“]?(.+?)["”]?\s*$/i);
+  if (m){ const lab = m[1].replace(/\?$/,""); return {reply:`I added "${lab}" to every room. Type your own answer in each room.`, add_fields:[{label: lab.charAt(0).toUpperCase() + lab.slice(1), question:"", options:[]}]}; }
+  m = text.match(/add\s+["“](.+?)["”]\s+(?:to|in|under)\s+(.+)$/i) || text.match(/add\s+(.+?)\s+(?:to|in|under)\s+(?:the\s+)?(.+)$/i);
+  if (m){ const key = fieldKeyFrom(m[2]); if (key) return {reply:`Added "${m[1]}" as a new choice.`, add_options:[{field:key, text:m[1]}]}; }
+  return {reply:"I can change the look (try: beach, forest, night, candy, garden, snow, sunset), rename your hotel, add your own choice (try: add \"I bring snacks\" to room service), or add a new question to every room (try: add a question: what they taught me)."};
+}
+
+document.getElementById("chatForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const inp = document.getElementById("chatIn"), text = inp.value.trim(); if (!text) return;
+  inp.value = ""; say("me", text);
+  let ops = null;
+  if (CHAT_URL){
+    say("bot", "Working on it...");
+    const waiting = chatLog.lastChild;
+    try {
+      // Only the request and the names of the questions are sent. Rooms, people and answers stay on this device.
+      const res = await fetch(CHAT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({
+        request: text,
+        fields: allFields().map(f => ({key:f.key, label:labelOf(f)})).concat([{key:"lobby", label:"Lobby rules"},{key:"floors", label:"Floor names"}]),
+        theme: S.theme, hotel_name: S.name
+      })});
+      if (!res.ok) throw new Error(res.status);
+      ops = await res.json();
+    } catch(err){ ops = localHelper(text); }
+    waiting.remove();
+  } else ops = localHelper(text);
+  applyOps(ops);
+  say("bot", ops.reply || "Done.");
+});
+
+render();
+</script>
+</body>
+</html>
