@@ -57,6 +57,15 @@ select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 4px}
 .pick span{color:var(--soft);font-size:14px;margin-right:2px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* picture parts */
+.svgpart{cursor:pointer}
+.svgpart:hover .plabel{stroke-width:3}
+.partcard{position:sticky;bottom:0;z-index:2;background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:10px 14px;margin-top:8px;box-shadow:0 -4px 14px rgba(0,0,0,.10)}
+.partcard h3{margin:0;flex:1}
+.partcard p{margin:4px 0}
+.partcard .row{display:flex;align-items:center;gap:8px}
+.partcard .btn{margin-top:6px}
+@media (max-width:900px){#drawing{overflow:visible}.partcard{bottom:72px}}
 /* chat */
 #chatBtn{position:fixed;right:20px;bottom:20px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 #chat{position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 40px));max-height:70vh;display:none;flex-direction:column;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -141,7 +150,7 @@ const KIND_STORE = "heartHotel.kind";
 /* ================= starter choices (10 each) ================= */
 const LEVEL_IDEAS = ["Myself (self-love)","Family I live with","My partner","Extended family","Close friends","My students","Colleagues","My students' families","Mentors and teachers","Neighbours and community"];
 
-const CREW = ["Their family","My colleagues","The school counselor","Their friends","Other teachers","My own family and friends","A coach or mentor","The school nurse","Community or faith leaders","My principal or school leader"];
+const CREW = ["My principal or school leader","My colleagues","The school counselor","Other teachers","Their family","My own family and friends","Their friends","A coach or mentor","The school nurse","Community or faith leaders"];
 
 const THEMES = {
   rose:{bg:"#FDF1F2",wall:"#F7D9DC",roof:"#E8566C",accent:"#E8566C",window:"#FFF8EC",decor:["💗","🌷"]},
@@ -167,9 +176,12 @@ const PICTURES = {
    {key:"door", label:"The door", q:"How is the door between you and this person?", alias:/door/, opts:[
     "Wide open: come and go as you like","Open, but knock first","Open at set times","Ajar: I check in now and then","Open when you ask for help",
     "I come to your door, you don't come to mine","Closed for now, but I still say hello","Locked, because there is real danger","You hold the key and choose when to open","Glass door: we see each other, with space between us"]},
-   {key:"carry", label:"Bags I help carry", q:"What do you help this person carry?", alias:/carry|bag/, opts:[
+   {key:"carry", label:"Bags I help carry", q:"What do you help this person carry?", alias:/carry|\bbags?\b/, opts:[
     "Homework and school worries","Feeling left out","Big feelings after a hard day","Family changes","Worries about friends",
     "Tiredness and stress","Learning a new language or place","Fear of making mistakes","Grief or loss","Nothing for now: they carry their own bags well"]},
+   {key:"cart", label:"The luggage cart", short:"What helps me carry", means:"The luggage cart is the metal one with wheels that makes heavy bags easier to move. Here it is a policy you have, or a support you can use, so you don't carry everything in your own arms.", q:"Which policy or support helps you carry this person's bags?", alias:/cart|trolley|luggage|polic/, opts:[
+    "Policy: I ask for help when a bag is too heavy","Policy: one bag at a time","Policy: I listen during school hours, then I rest","Policy: some bags go straight to the counselor","Policy: we set a time to talk about it",
+    "Support: the school counselor","Support: my principal","Support: a coworker I trust","Support: their family","Support: a community group or service"]},
    {key:"advice", label:"Advice I offer, never force", q:"How do you suggest without forcing?", alias:/advice|suggest/, opts:[
     "\"Have you thought about trying...?\"","Show the map: the options, then they choose","Tell a story from my own life","Point them to someone who knows more","Ask what they think first",
     "Offer a book, video or other resource","Help them make a plan, one step at a time","Remind them of what worked before","Wait until they ask","Say what I see, then let it go"]},
@@ -197,20 +209,20 @@ const PICTURES = {
   levelHint:"Deck 1 sits right above the hull, closest to you. Put the people you are most devoted to there. Higher decks can hold other kinds of love, like students or colleagues.",
   defaultLevels:["Family I live with","Close friends","My students"],
   fields:[
-   {key:"captain", label:"The captain", q:"Who steers when you sail together?", alias:/captain|steer|wheel/, opts:[
+   {key:"captain", label:"The captain", short:"Who steers", means:"The captain is whoever leads in this relationship.", q:"Who steers when you sail together?", alias:/captain|steer|wheel/, opts:[
     "We take turns at the wheel","We steer together","I steer, and I ask where they want to go","They steer, and I trust them","I steer for now, because they are young",
     "We check the map together before we turn","A grown-up they trust steers with me","They are learning to steer, and I coach","We each sail our own boat, side by side","We're still getting to know each other"]},
-   {key:"anchor", label:"The anchor", q:"What keeps you both steady when the water moves fast?", alias:/anchor|steady/, opts:[
+   {key:"anchor", label:"The anchor", short:"What keeps us steady", means:"The anchor is what holds you both in place when life pulls at you.", q:"What keeps you both steady when the water moves fast?", alias:/anchor|steady/, opts:[
     "Trust","Our routines","Keeping my promises","Values we share","Saying sorry and starting again",
     "Knowing they belong here","Patience","Honest words","Our history together","Faith or culture we share"]},
-   {key:"wind", label:"Wind in our sails", q:"What moves this relationship forward?", alias:/wind|sail/, opts:[
+   {key:"wind", label:"Wind in our sails", short:"What moves us forward", means:"The sail is the cloth that catches the wind. The wind is what gives this relationship energy.", q:"What moves this relationship forward?", alias:/wind|sail/, opts:[
     "Encouragement","Goals we share","Laughing together","Curiosity about each other","Small wins we celebrate",
     "Learning something new together","Time together","Kind surprises","Their ideas and dreams","Feeling heard"]},
-   {key:"crew", label:"The crew", q:"Who else helps on this trip?", alias:/crew/, opts:CREW},
-   {key:"raft", label:"The safety raft", q:"If the water gets rough, what keeps you both safe?", alias:/raft|safe/, opts:[
+   {key:"crew", label:"The crew", short:"Who supports me", means:"The crew is your support for this relationship. If the cabin is for a student, the crew might be your principal and a coworker.", q:"Who supports you in this relationship?", alias:/crew/, opts:CREW},
+   {key:"raft", label:"The safety raft", short:"A safe way off", means:"The raft is there in case the boat sinks. You are both allowed to leave the boat, and to leave safely.", q:"If the boat starts to sink, how can each of you get off safely?", alias:/raft|safe/, opts:[
     "Taking a break and coming back","Talking to a trusted adult","Following the school's safety steps","Calling home","A calm-down corner",
     "Asking the counselor for help","Writing it down and talking later","Saying \"I need help\"","Checking in the next day","Knowing it's OK to step off the boat"]},
-   {key:"storms", label:"Rough water", q:"What storms might you hit together?", alias:/storm|rough|wave/, opts:[
+   {key:"storms", label:"Rough water", short:"The rocky parts", means:"Rough water is the hard times in a relationship. Every boat meets some.", q:"What storms might you hit together?", alias:/storm|rough|wave/, opts:[
     "Disagreements","Big feelings","Changes at home","Being misunderstood","Too much on my plate",
     "Tests and pressure","Friend drama","Cultural misunderstandings","Moving away","Feeling left out"]}
   ],
@@ -228,23 +240,29 @@ const PICTURES = {
   levelHint:"Row 1 sits right behind the cockpit, closest to you. Put the people you are most devoted to there. Rows further back can hold other kinds of love, like students or colleagues.",
   defaultLevels:["Family I live with","Close friends","My students"],
   fields:[
-   {key:"flight", label:"The flight", q:"What kind of trip are you taking together?", alias:/flight|kind of trip/, opts:[
+   {key:"flight", label:"The flight", short:"The relationship", means:"The flight is the relationship itself.", q:"What kind of trip are you taking together?", alias:/flight|kind of trip/, opts:[
     "A friendship","Teaching and learning together","Family love","A mentor and a mentee","Working side by side",
     "A new friendship, just taking off","A long trip we've taken for years","A short trip: one school year","Love for my community","Caring for someone who needs extra help"]},
-   {key:"passport", label:"Passport control", q:"How do you each show up as who you really are?", alias:/passport|really are|myself/, opts:[
+   {key:"passport", label:"Passport control", short:"Who I really am", means:"Your passport says who you are. Here it means showing up as yourself, and letting the other person do the same.", q:"How do you each show up as who you really are?", alias:/passport|really are|myself/, opts:[
     "I share who I really am","They can be themselves with me","I say their name the right way","We share our cultures and languages","I don't pretend to be perfect",
     "They don't have to earn my care","We both bring our own stories","I show my real feelings, in a calm way","They can say what they think","We laugh at the same things"]},
-   {key:"security", label:"Security check", q:"What do you learn, and which boundaries do you set, before you board?", alias:/security|boundar/, opts:[
+   {key:"security", label:"Security check", short:"My boundaries", means:"Security comes before you board. Here it means getting to know each other and setting boundaries.", q:"What do you learn, and which boundaries do you set, before you board?", alias:/security|boundar/, opts:[
     "Getting to know what they like","Learning about their family and culture","Asking what helps them feel safe","Setting school and home boundaries","Agreeing on how we talk to each other",
     "Learning what upsets them","Telling them what I can and can't do","Hugs only when they offer one","Checking with their family","Taking it slow at the start"]},
-   {key:"pilot", label:"Who steers?", q:"A flight has one pilot. In this relationship, who steers?", alias:/pilot|steer|fly/, opts:[
+   {key:"pilot", label:"Who steers?", short:"Who leads", means:"The pilot is whoever leads in this relationship.", q:"A flight has one pilot. In this relationship, who steers?", alias:/pilot|steer|fly/, opts:[
     "We take turns","We fly together, as co-pilots","I fly, and I ask where they want to go","They fly, and I trust them","I fly for now, because they are young",
     "We check the map together before we turn","A grown-up they trust flies with me","They are learning to fly, and I coach","We each fly our own plane, side by side","We're still deciding"]},
-   {key:"crew", label:"The crew", q:"Who can you both check in with during the flight?", alias:/crew/, opts:CREW},
-   {key:"ticket", label:"Return ticket", q:"If the flight doesn't go well, how does each of you get home safely?", alias:/return|ticket|home/, opts:[
+   {key:"crew", label:"The crew", short:"Who supports me", means:"The flight attendants are your support for this relationship. If the seat is for a student, they might be your principal and a coworker.", q:"Who supports you in this relationship?", alias:/crew/, opts:CREW},
+   {key:"oxygen", label:"Oxygen mask", short:"Caring for myself", means:"On a plane you put on your own mask before you help the person next to you. Here it means taking care of yourself, so you can keep caring for them.", q:"What do you need for yourself, so you can keep caring for this person?", alias:/oxygen|mask|breath/, opts:[
+    "Sleep and rest","Time alone","Saying no when I'm full","Asking for help early","Talking to someone I trust",
+    "Eating and drinking during the day","Moving my body or going outside","Prayer, quiet or meditation","Leaving work at work","Doing something just for fun"]},
+   {key:"bumps", label:"Bumpy air", short:"The rocky parts", means:"Planes shake when the air is rough. Here it means the rocky parts of a relationship. Bumps are normal, and you can get through many of them with your seatbelt on.", q:"What rocky parts might you hit, and which ones have you been through?", alias:/bump|turbulence|rocky|disturb|shak/, opts:[
+    "Disagreements","Hurt feelings","Not talking for a while","Being misunderstood","Broken trust that needs repair",
+    "Stress from work or school","Changes at home","Jealousy or feeling left out","Cultural misunderstandings","Distance or moving away"]},
+   {key:"ticket", label:"Return ticket", short:"It's OK to leave", means:"A return ticket means each of you can go home safely if the flight doesn't go well.", q:"If the flight doesn't go well, how does each of you get home safely?", alias:/return|ticket|home/, opts:[
     "Taking a break","Talking to a trusted adult","Following the school's safety steps","Saying \"I need help\"","Ending the friendship kindly",
     "Asking the counselor to help","Going back to my own people","Changing seats: a new class or group","Knowing it's OK to leave","Starting again another day"]},
-   {key:"trip", label:"The trip ahead", q:"When you land, what do you hope the trip holds?", alias:/trip|land/, opts:[
+   {key:"trip", label:"The trip ahead", short:"What we hope for", means:"When you land, the trip is waiting, and you don't know yet what it holds.", q:"When you land, what do you hope the trip holds?", alias:/trip|land/, opts:[
     "Growing up strong","A friendship that lasts","Learning from each other","Feeling at home here","Finding their voice",
     "Trusting each other more","New adventures","Being proud of themselves","Knowing they are loved","We don't know yet, and that's OK"]}
   ],
@@ -335,9 +353,51 @@ function rulesSign(x, y, w){
 }
 const roomAttrs = r => `class="svgroom" data-room="${r.id}" style="cursor:pointer" role="button" aria-label="${esc(r.name)}"`;
 
+/* ================= picture parts (tap one to see what it stands for) ================= */
+let PART = null;
+const partOf = key => A.fields.find(f => f.key === key && f.means);
+function part(key, art, cx, y){
+  const f = partOf(key), t = S.theme, on = PART === key, lab = labelOf(f);
+  const w = Math.max(cut(lab,20).length*7.4, f.short.length*6.2) + 16;
+  return `<g class="svgpart" data-part="${key}" role="button" aria-label="${esc(lab)}: ${esc(f.short)}">${art}` +
+    `<rect class="plabel" x="${cx-w/2}" y="${y}" width="${w}" height="35" rx="9" fill="#FFFFFF" stroke="${on ? t.accent : t.roof}" stroke-width="${on ? 4 : 1.5}"/>` +
+    `<text x="${cx}" y="${y+15}" text-anchor="middle" font-size="13" font-weight="700" fill="#4B3A2E">${esc(cut(lab,20))}</text>` +
+    `<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="11.5" fill="#6B574A">${esc(f.short)}</text></g>`;
+}
+/* a small standing person; (x,y) is the middle of the face */
+function person(x, y, o){
+  let g = `<path d="M${x-15},${y+44} Q${x-15},${y+14} ${x},${y+14} Q${x+15},${y+14} ${x+15},${y+44} Z" fill="${o.body}"/>`;
+  if (o.bun) g += `<circle cx="${x}" cy="${y-13}" r="6" fill="${o.hair}"/>`;
+  g += `<circle cx="${x}" cy="${y-2}" r="13.5" fill="${o.hair}"/><circle cx="${x}" cy="${y+1}" r="11.5" fill="${o.skin}"/>`;
+  g += `<circle cx="${x-4}" cy="${y}" r="1.6" fill="#3A2B22"/><circle cx="${x+4}" cy="${y}" r="1.6" fill="#3A2B22"/><path d="M${x-4},${y+5} Q${x},${y+9} ${x+4},${y+5}" stroke="#3A2B22" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  if (o.scarf) g += `<path d="M${x-6},${y+14} L${x+6},${y+14} L${x},${y+23} Z" fill="${o.scarf}"/>`;
+  if (o.hat) g += `<path d="M${x-13},${y-7} Q${x},${y-24} ${x+13},${y-7} Z" fill="${o.hat}"/><rect x="${x-15}" y="${y-9}" width="30" height="4" rx="2" fill="#3A2B22"/>`;
+  return g;
+}
+function stormCloud(x, y){
+  return `<g><circle cx="${x-22}" cy="${y+4}" r="15" fill="#7F8CA3"/><circle cx="${x}" cy="${y-6}" r="20" fill="#7F8CA3"/><circle cx="${x+22}" cy="${y+4}" r="15" fill="#7F8CA3"/><rect x="${x-34}" y="${y+2}" width="68" height="17" rx="8" fill="#7F8CA3"/>` +
+    `<path d="M${x+3},${y+14} L${x-9},${y+34} L${x},${y+34} L${x-5},${y+50} L${x+12},${y+28} L${x+3},${y+28} Z" fill="#F2C14E" stroke="#B98A1E" stroke-width="1"/></g>`;
+}
+function partCard(){
+  const f = PART && partOf(PART), box = document.getElementById("partCard"); box.innerHTML = "";
+  box.hidden = !f; if (!f) return;
+  const found = S.selected && findRoom(S.selected), r = found && found.r, a = r ? (r.answers || {})[f.key] || [] : [];
+  box.append(el("div", {class:"row"}, [el("h3", {text:labelOf(f)}), el("button", {class:"btn small ghost", type:"button", text:"Close", onclick:() => showPart(null)})]));
+  box.append(el("p", {text:f.means}), el("p", {}, [el("strong", {text:f.q})]));
+  if (r){
+    if (a.length) box.append(el("p", {text:`${r.name}: ${a.join("; ")}`}));
+    box.append(el("button", {class:"btn small", type:"button", text:`${a.length ? "Change" : "Answer"} for ${r.name}`, onclick:() => document.getElementById("field-" + f.key).scrollIntoView({behavior:"smooth", block:"start"})}));
+  } else box.append(el("p", {class:"hint", text:`Add or tap a person, then answer this for them.`}));
+}
+function showPart(key){
+  PART = key; drawPicture();
+  const over = key ? document.getElementById("partCard").getBoundingClientRect().bottom + 12 - innerHeight : 0;
+  if (over > 0) window.scrollBy({top:over, behavior:"smooth"});
+}
+
 /* ================= drawings ================= */
 function drawHotel(){
-  const t = S.theme, W = 600, FH = 104, LOB = 140, ROOF = 92;
+  const t = S.theme, W = 600, FH = 104, LOB = 240, ROOF = 92;
   const floors = S.floors, H = ROOF + floors.length*FH + LOB + 20;
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
   g += `<path d="M40,${ROOF} L${W/2},14 L${W-40},${ROOF} Z" fill="${t.roof}"/>`;
@@ -363,10 +423,16 @@ function drawHotel(){
   const ly = ROOF + floors.length*FH;
   g += `<rect x="40" y="${ly}" width="${W-80}" height="${LOB}" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
   g += `<text x="52" y="${ly+20}" font-size="13" font-weight="700" fill="${t.roof}">Lobby</text>`;
-  g += `<rect x="${W/2-34}" y="${ly+58}" width="68" height="82" rx="34" fill="${t.roof}"/><rect x="${W/2-28}" y="${ly+66}" width="56" height="74" rx="28" fill="${t.window}"/><line x1="${W/2}" y1="${ly+66}" x2="${W/2}" y2="${ly+140}" stroke="${t.roof}" stroke-width="3"/>`;
-  g += `<rect x="70" y="${ly+92}" width="130" height="40" rx="6" fill="${t.roof}"/><text x="135" y="${ly+117}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">CONCIERGE (YOU)</text>`;
-  g += `<circle cx="135" cy="${ly+66}" r="20" fill="#F3C9A8"/><circle cx="128" cy="${ly+63}" r="2.6" fill="#4B3A2E"/><circle cx="142" cy="${ly+63}" r="2.6" fill="#4B3A2E"/><path d="M128,${ly+72} Q135,${ly+78} 142,${ly+72}" stroke="#4B3A2E" stroke-width="2" fill="none"/>`;
-  g += rulesSign(W-230, ly+30, 180);
+  const fy = ly + LOB - 140;
+  g += `<rect x="${W/2-34}" y="${fy+58}" width="68" height="82" rx="34" fill="${t.roof}"/><rect x="${W/2-28}" y="${fy+66}" width="56" height="74" rx="28" fill="${t.window}"/><line x1="${W/2}" y1="${fy+66}" x2="${W/2}" y2="${fy+140}" stroke="${t.roof}" stroke-width="3"/>`;
+  g += `<rect x="70" y="${fy+92}" width="130" height="40" rx="6" fill="${t.roof}"/><text x="135" y="${fy+117}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">CONCIERGE (YOU)</text>`;
+  g += `<circle cx="135" cy="${fy+66}" r="20" fill="#F3C9A8"/><circle cx="128" cy="${fy+63}" r="2.6" fill="#4B3A2E"/><circle cx="142" cy="${fy+63}" r="2.6" fill="#4B3A2E"/><path d="M128,${fy+72} Q135,${fy+78} 142,${fy+72}" stroke="#4B3A2E" stroke-width="2" fill="none"/>`;
+  g += rulesSign(52, ly+30, 190);
+  // the luggage cart, loaded with bags
+  const kx = 460, ky = ly+184;
+  g += part("cart", `<rect x="${kx-42}" y="${ky-38}" width="48" height="32" rx="5" fill="#8C5A3C"/><path d="M${kx-28},${ky-38} v-7 h20 v7" fill="none" stroke="#5E3A25" stroke-width="3"/><rect x="${kx+9}" y="${ky-52}" width="33" height="46" rx="6" fill="#3E7CA6"/><path d="M${kx+17},${ky-46} v34 M${kx+34},${ky-46} v34" stroke="#2A5A7C" stroke-width="2"/><rect x="${kx-36}" y="${ky-70}" width="36" height="25" rx="5" fill="#E9825B"/>` +
+    `<path d="M${kx-50},${ky-4} V${ky-84} Q${kx-50},${ky-124} ${kx},${ky-124} Q${kx+50},${ky-124} ${kx+50},${ky-84} V${ky-4}" fill="none" stroke="#C99A2E" stroke-width="6"/><circle cx="${kx}" cy="${ky-127}" r="5" fill="#C99A2E"/><rect x="${kx-58}" y="${ky-7}" width="116" height="9" rx="4" fill="#C99A2E"/>` +
+    `<circle cx="${kx-40}" cy="${ky+8}" r="7" fill="#4B4F57"/><circle cx="${kx+40}" cy="${ky+8}" r="7" fill="#4B4F57"/><circle cx="${kx-40}" cy="${ky+8}" r="2.5" fill="#fff"/><circle cx="${kx+40}" cy="${ky+8}" r="2.5" fill="#fff"/>`, kx, ky+18);
   g += `<rect x="20" y="${ly+LOB}" width="${W-40}" height="10" rx="5" fill="${t.roof}"/>`;
   return {g, W, H: H+12};
 }
@@ -376,15 +442,27 @@ function waves(y, W, H, col, op){
   return `<path d="${d} L${W},${H} L0,${H} Z" fill="${col}" opacity="${op}"/>`;
 }
 function drawBoat(){
-  const t = S.theme, W = 600, FH = 100, TOP = 160, HULL = 150, SEA = 50, decks = S.floors, n = decks.length;
+  const t = S.theme, W = 600, FH = 100, SAIL = 200, BRIDGE = 118, TOP = SAIL + BRIDGE, HULL = 150, SEA = 110, decks = S.floors, n = decks.length;
   const hy = TOP + n*FH, H = hy + HULL + SEA;
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
-  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-50-(i>>1)*40 : 50+(i>>1)*40; g += `<text x="${x}" y="${40+(i>>1)*30}" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
-  // mast and sails
-  g += `<rect x="${W/2-4}" y="14" width="8" height="${TOP-14}" fill="#7A5A3A"/>`;
-  g += `<path d="M${W/2+8},26 L${W/2+8},${TOP-14} L${W/2+175},${TOP-14} Z" fill="${t.window}" stroke="${t.roof}" stroke-width="3"/>`;
-  g += `<path d="M${W/2-8},44 L${W/2-8},${TOP-14} L${W/2-135},${TOP-14} Z" fill="${t.wall}" stroke="${t.roof}" stroke-width="3"/>`;
-  g += `<path d="M${W/2+4},14 L${W/2+44},24 L${W/2+4},34 Z" fill="${t.accent}"/>`;
+  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-36-(i>>1)*48 : 36+(i>>1)*48; g += `<text x="${x}" y="36" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  // mast, then the sail with the wind blowing into it
+  const m = W/2;
+  g += `<rect x="${m-4}" y="14" width="8" height="${SAIL-14}" fill="#7A5A3A"/>`;
+  g += `<path d="M${m+4},14 L${m+44},24 L${m+4},34 Z" fill="${t.accent}"/>`;
+  let sail = `<path d="M${m+8},30 Q${m+150},90 ${m+150},${SAIL-14} L${m+8},${SAIL-14} Z" fill="${t.window}" stroke="${t.roof}" stroke-width="3"/>`;
+  sail += `<path d="M${m-8},46 Q${m-50},120 ${m-120},${SAIL-14} L${m-8},${SAIL-14} Z" fill="${t.wall}" stroke="${t.roof}" stroke-width="3"/>`;
+  [[66,20,120],[82,34,136],[98,16,112]].forEach(([y,a,b]) => sail += `<path d="M${a},${y} L${b},${y} q16,0 16,-9 q0,-8 -8,-8 q-7,0 -7,6" fill="none" stroke="#4C93BF" stroke-width="3.5" stroke-linecap="round"/>`);
+  g += part("wind", sail, 92, 116);
+  g += part("storms", stormCloud(W-64, 76), W-70, 134);
+  // open top deck: the captain at the wheel and the crew
+  g += `<rect x="70" y="${SAIL}" width="${W-140}" height="${BRIDGE}" rx="6" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
+  const wx = 218, wyy = SAIL+46;
+  let wheel = person(170, SAIL+26, {body:"#2F4B7C", hair:"#4B3A2E", skin:"#E9B992", hat:"#FFFFFF"});
+  for (let k = 0; k < 4; k++) wheel += `<line x1="${wx-23*Math.cos(k*Math.PI/4)}" y1="${wyy-23*Math.sin(k*Math.PI/4)}" x2="${wx+23*Math.cos(k*Math.PI/4)}" y2="${wyy+23*Math.sin(k*Math.PI/4)}" stroke="#7A5A3A" stroke-width="4" stroke-linecap="round"/>`;
+  wheel += `<circle cx="${wx}" cy="${wyy}" r="16" fill="none" stroke="#7A5A3A" stroke-width="5"/><circle cx="${wx}" cy="${wyy}" r="4" fill="#7A5A3A"/>`;
+  g += part("captain", wheel, 190, SAIL+76);
+  g += part("crew", person(364, SAIL+26, {body:t.accent, hair:"#2B1D16", skin:"#A8714A", bun:true}) + person(404, SAIL+26, {body:"#3E8E7E", hair:"#8A5A2B", skin:"#F3C9A8"}) + person(444, SAIL+26, {body:"#D99A2B", hair:"#3A2B22", skin:"#D39B6E"}), 404, SAIL+76);
   // decks, top deck first
   for (let i = n-1; i >= 0; i--){
     const dk = decks[i], y = TOP + (n-1-i)*FH;
@@ -404,35 +482,55 @@ function drawBoat(){
   // hull, name and rules
   g += `<path d="M20,${hy} L${W-20},${hy} L${W-85},${hy+HULL} L85,${hy+HULL} Z" fill="${t.roof}"/>`;
   g += `<text x="${W/2}" y="${hy+30}" text-anchor="middle" font-size="20" font-weight="700" fill="#ffffff">${esc(cut(S.name, 36))}</text>`;
-  g += rulesSign(W/2-150, hy+42, 300);
-  // anchor at the bow, safety raft at the stern
-  g += `<line x1="44" y1="${hy+8}" x2="44" y2="${H-34}" stroke="#6B6B6B" stroke-width="3"/><text x="44" y="${H-8}" text-anchor="middle" font-size="30">⚓</text>`;
+  // the sea, with the anchor down at the bow and the safety raft at the stern
   g += waves(hy+HULL-34, W, H, "#5BA7D1", .6);
-  g += `<path d="M${W-26},${hy+10} Q${W-10},${hy+HULL-30} ${W-48},${hy+HULL-6}" stroke="#7A5A3A" stroke-width="2" fill="none"/>`;
-  g += `<ellipse cx="${W-58}" cy="${hy+HULL+2}" rx="40" ry="13" fill="#F08A24" stroke="#C2661A" stroke-width="2"/><text x="${W-58}" y="${hy+HULL+6}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">SAFETY RAFT</text>`;
+  g += rulesSign(W/2-150, hy+42, 300);
+  const ax = 62, ay = hy+HULL+2;
+  g += part("anchor", `<line x1="${ax}" y1="${hy+14}" x2="${ax}" y2="${ay-16}" stroke="#4A4F57" stroke-width="4" stroke-dasharray="7 4"/>` +
+    `<g fill="none" stroke="#33383F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="${ax}" cy="${ay-10}" r="7" stroke-width="5"/><path d="M${ax},${ay-2} L${ax},${ay+46} M${ax-14},${ay+8} L${ax+14},${ay+8} M${ax-26},${ay+24} Q${ax-22},${ay+46} ${ax},${ay+46} Q${ax+22},${ay+46} ${ax+26},${ay+24}"/></g>`, 84, ay+60);
+  const rx = W-74, ry = hy+HULL+2;
+  g += part("raft", `<path d="M${W-30},${hy+10} Q${W-6},${hy+HULL-50} ${rx+44},${ry-4}" stroke="#7A5A3A" stroke-width="3" fill="none"/>` +
+    `<ellipse cx="${rx}" cy="${ry+6}" rx="60" ry="25" fill="#F08A24" stroke="#C2661A" stroke-width="3"/><ellipse cx="${rx}" cy="${ry+1}" rx="40" ry="12" fill="#FFD9A8" stroke="#C2661A" stroke-width="2"/>` +
+    `<path d="M${rx-34},${ry-18} L${rx+26},${ry+12}" stroke="#7A5A3A" stroke-width="4" stroke-linecap="round"/><ellipse cx="${rx-38}" cy="${ry-20}" rx="10" ry="5" transform="rotate(27 ${rx-38} ${ry-20})" fill="#7A5A3A"/>`, rx, ay+60);
   return {g, W, H};
 }
 
 function drawPlane(){
-  const t = S.theme, W = 600, rows = S.floors, n = Math.max(rows.length, 1), NOSE = 150, RH = 92, TAIL = 150;
-  const most = Math.max(4, ...rows.map(r => r.rooms.length)), FW = Math.min(500, most*66 + 40), cx = W/2, fx = cx - FW/2;
-  const bodyEnd = NOSE + n*RH, signY = bodyEnd + TAIL + 16, H = signY + 24 + Math.max(1, Math.min(4, S.lobby.length))*17 + 30;
+  const shift = (dx, art) => `<g transform="translate(${dx} 0)">${art}</g>`;   // a wide plane gets a wider sky
+  const t = S.theme, rows = S.floors, n = Math.max(rows.length, 1), AIR = 148, NOSE = AIR + 160, GAL = 112, RH = 92, TAIL = 150;
+  const most = Math.max(4, ...rows.map(r => r.rooms.length)), FW = Math.min(500, most*66 + 40), W = Math.max(600, FW + 290), cx = W/2, fx = cx - FW/2;
+  const seats = NOSE + GAL, bodyEnd = seats + n*RH, signY = bodyEnd + TAIL + 16, H = signY + Math.max(124, 24 + Math.min(4, S.lobby.length)*17 + 30);
+  const wy = NOSE + (GAL + n*RH)*0.25;
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
-  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-46 : 46, y = 60 + i*((H-140)/5); g += `<text x="${x}" y="${y}" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-46 : 46, y0 = wy+165, y = y0 + (i>>1)*Math.min(90, (signY-24-y0)/2); g += `<text x="${x}" y="${y}" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  // the airport: what happens before you board
+  g += `<rect x="14" y="10" width="${W-28}" height="${AIR-18}" rx="14" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/><text x="${W/2}" y="29" text-anchor="middle" font-size="13" font-weight="700" fill="${t.roof}">BEFORE YOU BOARD</text>`;
+  g += shift(cx-300, part("passport", `<rect x="88" y="36" width="42" height="54" rx="5" fill="#7A2E3A"/><circle cx="109" cy="57" r="11" fill="none" stroke="#F2C14E" stroke-width="2"/><path d="M98,57 H120 M109,46 Q100,57 109,68 M109,46 Q118,57 109,68" fill="none" stroke="#F2C14E" stroke-width="1.5"/><rect x="97" y="76" width="24" height="4" rx="2" fill="#F2C14E"/>`, 109, 95));
+  g += shift(cx-300, part("security", `<path d="M272,90 V40 H328 V90" fill="none" stroke="#5C6773" stroke-width="8" stroke-linejoin="round"/><circle cx="300" cy="40" r="4" fill="#5DB37E"/>` + person(300, 58, {body:"#3E8E7E", hair:"#4B3A2E", skin:"#D39B6E"}), 300, 95));
+  g += shift(cx-300, part("ticket", `<g transform="rotate(-5 491 63)"><rect x="446" y="44" width="90" height="40" rx="6" fill="#FFFFFF" stroke="${t.roof}" stroke-width="2"/><line x1="512" y1="46" x2="512" y2="82" stroke="${t.roof}" stroke-width="2" stroke-dasharray="3 3"/><path d="M456,58 H498 M492,53 L499,58 L492,63 M500,71 H458 M464,66 L457,71 L464,76" fill="none" stroke="#4B3A2E" stroke-width="2.5" stroke-linecap="round"/></g>`, 491, 95));
+  // bumpy air beside the nose
+  g += part("bumps", stormCloud(72, AIR+40) + `<path d="M22,${AIR+104} q10,-14 20,0 q10,14 20,0 q10,-14 20,0 q10,14 20,0 q10,-14 20,0" fill="none" stroke="#7F8CA3" stroke-width="4" stroke-linecap="round"/>`, 72, AIR+118);
+  // the relationship itself
+  g += shift(W-600, part("flight", `<path d="M478,${AIR+92} Q520,${AIR+78} 560,${AIR+36}" fill="none" stroke="${t.roof}" stroke-width="3" stroke-dasharray="6 6"/><path d="M528,${AIR+96} C500,${AIR+74} 512,${AIR+52} 528,${AIR+66} C544,${AIR+52} 556,${AIR+74} 528,${AIR+96} Z" fill="#E8566C"/>`, 526, AIR+118));
   // wings and tail behind the body
-  const wy = NOSE + n*RH*0.25;
   g += `<path d="M${fx+6},${wy} L14,${wy+100} L14,${wy+128} L${fx+6},${wy+86} Z" fill="${t.roof}" opacity=".85"/>`;
   g += `<path d="M${fx+FW-6},${wy} L${W-14},${wy+100} L${W-14},${wy+128} L${fx+FW-6},${wy+86} Z" fill="${t.roof}" opacity=".85"/>`;
   const ty = bodyEnd + TAIL - 60;
   g += `<path d="M${cx-20},${ty-20} L${cx-140},${ty+30} L${cx-140},${ty+48} L${cx-20},${ty+26} Z" fill="${t.roof}" opacity=".85"/>`;
   g += `<path d="M${cx+20},${ty-20} L${cx+140},${ty+30} L${cx+140},${ty+48} L${cx+20},${ty+26} Z" fill="${t.roof}" opacity=".85"/>`;
   // body
-  g += `<path d="M${fx},${NOSE} C${fx},${NOSE-80} ${cx-FW*0.22},14 ${cx},14 C${cx+FW*0.22},14 ${fx+FW},${NOSE-80} ${fx+FW},${NOSE} L${fx+FW},${bodyEnd} C${fx+FW},${bodyEnd+TAIL*0.7} ${cx+26},${bodyEnd+TAIL-6} ${cx},${bodyEnd+TAIL} C${cx-26},${bodyEnd+TAIL-6} ${fx},${bodyEnd+TAIL*0.7} ${fx},${bodyEnd} Z" fill="${t.wall}" stroke="${t.roof}" stroke-width="3"/>`;
-  g += `<path d="M${cx-FW*0.28},78 Q${cx},48 ${cx+FW*0.28},78 L${cx+FW*0.22},96 Q${cx},84 ${cx-FW*0.22},96 Z" fill="#9FC9EA" stroke="${t.roof}" stroke-width="2"/>`;
-  g += `<text x="${cx}" y="${NOSE-24}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.roof}">COCKPIT</text>`;
+  g += `<path d="M${fx},${NOSE} C${fx},${NOSE-85} ${cx-FW*0.22},${AIR+8} ${cx},${AIR+8} C${cx+FW*0.22},${AIR+8} ${fx+FW},${NOSE-85} ${fx+FW},${NOSE} L${fx+FW},${bodyEnd} C${fx+FW},${bodyEnd+TAIL*0.7} ${cx+26},${bodyEnd+TAIL-6} ${cx},${bodyEnd+TAIL} C${cx-26},${bodyEnd+TAIL-6} ${fx},${bodyEnd+TAIL*0.7} ${fx},${bodyEnd} Z" fill="${t.wall}" stroke="${t.roof}" stroke-width="3"/>`;
+  g += part("pilot", `<path d="M${cx-70},${AIR+100} Q${cx-60},${AIR+34} ${cx},${AIR+32} Q${cx+60},${AIR+34} ${cx+70},${AIR+100} Z" fill="#9FC9EA" stroke="${t.roof}" stroke-width="2"/>` + person(cx-24, AIR+64, {body:"#2F4B7C", hair:"#4B3A2E", skin:"#E9B992", hat:"#2F4B7C"}) + person(cx+24, AIR+64, {body:"#2F4B7C", hair:"#2B1D16", skin:"#A8714A", hat:"#2F4B7C"}), cx, AIR+112);
+  // front of the cabin: flight attendants and oxygen masks
+  g += `<line x1="${fx+8}" y1="${NOSE}" x2="${fx+FW-8}" y2="${NOSE}" stroke="${t.roof}" stroke-width="1" stroke-dasharray="4 4"/>`;
+  const crx = cx - 74, oxx = cx + 74;
+  g += part("crew", person(crx-22, NOSE+24, {body:"#B5344D", hair:"#2B1D16", skin:"#A8714A", bun:true, scarf:"#F2C14E"}) + person(crx+22, NOSE+24, {body:"#B5344D", hair:"#8A5A2B", skin:"#F3C9A8", scarf:"#F2C14E"}), crx, NOSE+71);
+  let masks = `<rect x="${oxx-50}" y="${NOSE+6}" width="100" height="8" rx="4" fill="#8A94A3"/>`;
+  [[-32,32],[0,40],[32,32]].forEach(([dx,dy]) => { const x = oxx+dx, y = NOSE+dy; masks += `<path d="M${x-5},${NOSE+14} L${x-5},${y} M${x+5},${NOSE+14} L${x+5},${y}" stroke="#8A94A3" stroke-width="1.5"/><path d="M${x-12},${y} H${x+12} L${x+8},${y+17} Q${x},${y+23} ${x-8},${y+17} Z" fill="#F7C93E" stroke="#B98A1E" stroke-width="1.5"/><circle cx="${x}" cy="${y+9}" r="3.5" fill="#FFFFFF" stroke="#B98A1E"/>`; });
+  g += part("oxygen", masks, oxx, NOSE+71);
   // rows, row 1 nearest the cockpit
   rows.forEach((row,i) => {
-    const y = NOSE + i*RH;
+    const y = seats + i*RH;
     g += `<line x1="${fx+8}" y1="${y}" x2="${fx+FW-8}" y2="${y}" stroke="${t.roof}" stroke-width="1" stroke-dasharray="4 4"/>`;
     g += `<text x="${fx+14}" y="${y+18}" font-size="12" font-weight="700" fill="${t.roof}">Row ${i+1}: ${esc(cut(row.name, Math.floor(FW/8)))}</text>`;
     if (!row.rooms.length) g += `<text x="${cx}" y="${y+56}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No seats yet</text>`;
@@ -445,15 +543,22 @@ function drawPlane(){
       g += `<text x="${x+slot/2}" y="${y+81}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.ink || "#4B3A2E"}">${esc(cut(r.name, Math.max(3, Math.floor(slot/7.5))))}</text></g>`;
     });
   });
-  if (!rows.length) g += `<text x="${cx}" y="${NOSE+50}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No rows yet</text>`;
+  if (!rows.length) g += `<text x="${cx}" y="${seats+50}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No rows yet</text>`;
   g += `<text x="${cx}" y="${bodyEnd+44}" text-anchor="middle" font-size="18" font-weight="700" fill="${t.ink || "#4B3A2E"}">${esc(cut(S.name, Math.floor(FW/11)))}</text>`;
-  g += rulesSign(cx-150, signY, 300);
+  g += rulesSign(cx-276, signY, 300);
+  // where you land
+  g += shift(cx-300, part("trip", `<ellipse cx="460" cy="${signY+64}" rx="92" ry="13" fill="#5BA7D1" opacity=".7"/><path d="M392,${signY+64} Q460,${signY+18} 528,${signY+64} Z" fill="#F0D79A" stroke="#C9A85C" stroke-width="2"/><path d="M470,${signY+46} Q464,${signY+20} 474,${signY-2}" stroke="#7A5A3A" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M474,${signY-2} q-26,-12 -36,8 q18,-6 36,-8 q26,-12 36,8 q-18,-6 -36,-8 q-14,10 -10,26 q6,-16 10,-26 q14,10 12,26 q-4,-16 -12,-26" fill="#4F9A5B"/><circle cx="424" cy="${signY+6}" r="11" fill="#F2C14E"/>`, 460, signY+78));
   return {g, W, H};
 }
 
 function drawPicture(){
   const {g, W, H} = (KIND === "boat" ? drawBoat : KIND === "plane" ? drawPlane : drawHotel)();
-  document.getElementById("drawing").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your ${A.thing} with ${S.floors.length} ${A.levels.toLowerCase()}">${g}</svg>` + legend() + `<p class="hint noprint">Tap a ${A.unit} in the drawing to fill it in.</p>`;
+  const box = document.getElementById("drawing"), top = box.scrollTop, parts = A.fields.filter(f => f.means);
+  if (PART && !partOf(PART)) PART = null;
+  box.innerHTML = (parts.length ? `<p class="hint noprint">Tap ${parts.length > 1 ? "any part of the " + A.thing : labelOf(parts[0]).toLowerCase()} to see what it stands for.</p>` : "") + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your ${A.thing} with ${S.floors.length} ${A.levels.toLowerCase()}">${g}</svg><div class="partcard noprint" id="partCard" aria-live="polite"></div>` + (parts.length ? `<div class="chips noprint" id="partChips" style="margin-top:10px"></div>` : "") + legend() + `<p class="hint noprint">Tap a ${A.unit} in the drawing to fill it in.</p>`;
+  parts.forEach(f => document.getElementById("partChips").append(el("button", {class:"chip", type:"button", "data-chip":f.key, "aria-pressed": PART === f.key ? "true" : "false", text:labelOf(f), onclick:() => { showPart(PART === f.key ? null : f.key); document.querySelector(`[data-chip="${f.key}"]`).focus({preventScroll:true}); }})));
+  document.querySelectorAll(".svgpart").forEach(n => n.addEventListener("click", () => showPart(n.dataset.part)));
+  partCard(); box.scrollTop = top;
   document.querySelectorAll(".svgroom").forEach(n => n.addEventListener("click", () => { S.selected = n.dataset.room; render(); document.getElementById("roomEditor").scrollIntoView({behavior:"smooth", block:"start"}); }));
 }
 
@@ -530,7 +635,7 @@ function renderRoom(){
     el("button", {class:"btn small ghost", type:"button", text:`Remove ${A.unit}`, onclick:() => { if (confirm(`Remove ${r.name}'s ${A.unit}?`)){ fl.rooms = fl.rooms.filter(x => x.id !== r.id); S.selected = null; render(); } }})]));
   box.append(el("p", {class:"hint", text:"Pick as many as fit, or type your own. Use a first name or nickname only."}));
   allFields().forEach(f => {
-    box.append(el("div", {class:"field"}, [
+    box.append(el("div", {class:"field", id:"field-" + f.key}, [
       el("h3", {text: labelOf(f)}), el("p", {class:"hint", text: f.q || ""}),
       chipPicker(optsOf(f), r.answers[f.key] || [], next => { r.answers[f.key] = next; render(); })
     ]));
