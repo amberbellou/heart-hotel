@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Heart Hotel</title>
+<title>My Heart Hotel, Boat or Flight</title>
 <style>
 :root{
   --bg:#FDF1F2; --wall:#F7D9DC; --roof:#E8566C; --accent:#E8566C; --window:#FFF8EC; --ink:#4B3A2E; --soft:#8A7466;
@@ -54,6 +54,9 @@ h3{font-size:17px;margin:14px 0 6px}
 #roomEditor .top input{font-size:20px;font-weight:700;border:none;border-bottom:2px dashed var(--line);padding:2px 4px;min-width:120px;flex:1}
 select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff}
 .empty{color:var(--soft);font-style:italic}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 4px}
+.pick span{color:var(--soft);font-size:14px;margin-right:2px}
+.pick button[aria-pressed="true"]{background:var(--accent);color:#fff}
 /* chat */
 #chatBtn{position:fixed;right:20px;bottom:20px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 #chat{position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 40px));max-height:70vh;display:none;flex-direction:column;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -83,35 +86,36 @@ select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background
 <body>
 <header>
   <div>
-    <h1><input id="hotelName" aria-label="Hotel name" maxlength="60"></h1>
-    <p>You are the concierge. Each floor is a kind of closeness. Each room is a person.</p>
+    <div class="pick" id="picker" role="group" aria-label="Pick your picture"><span>Pick your picture:</span></div>
+    <h1><input id="hotelName" aria-label="Name" maxlength="60"></h1>
+    <p id="intro"></p>
   </div>
   <div class="tools">
     <button class="btn" id="printBtn">Print or save as PDF</button>
-    <button class="btn ghost" id="saveBtn">Download my hotel</button>
-    <label class="btn ghost" style="display:inline-block">Open a saved hotel<input type="file" id="openFile" accept=".json,application/json" hidden></label>
+    <button class="btn ghost" id="saveBtn"></button>
+    <label class="btn ghost" style="display:inline-block"><span id="openLabel"></span><input type="file" id="openFile" accept=".json,application/json" hidden></label>
     <button class="btn ghost" id="resetBtn">Start over</button>
   </div>
 </header>
 
 <main>
-  <section class="panel" id="drawing" aria-label="Drawing of your hotel"></section>
+  <section class="panel" id="drawing" aria-label="Drawing"></section>
 
   <section id="editor">
     <div class="panel">
-      <h2>Floors</h2>
-      <p class="hint">Floor 1 sits right above the lobby, closest to you. Put the people you are most devoted to there. Higher floors can hold other kinds of love, like students or colleagues.</p>
+      <h2 id="levelsTitle"></h2>
+      <p class="hint" id="levelHint"></p>
       <div id="floors"></div>
-      <h3>Add a floor</h3>
+      <h3 id="addLevelTitle"></h3>
       <div class="chips" id="floorIdeas"></div>
-      <div class="ownrow"><input id="floorOwn" placeholder="Or type your own floor name" maxlength="50"><button class="btn small" id="floorOwnAdd">Add</button></div>
+      <div class="ownrow"><input id="floorOwn" maxlength="50"><button class="btn small" id="floorOwnAdd">Add</button></div>
     </div>
 
     <div class="panel" style="margin-top:16px" id="roomEditor"></div>
 
     <div class="panel" style="margin-top:16px">
-      <h2>Lobby rules</h2>
-      <p class="hint">Rules that protect everyone in your hotel, you included. Pick some or type your own.</p>
+      <h2 id="rulesTitle"></h2>
+      <p class="hint" id="rulesHint"></p>
       <div id="lobby"></div>
     </div>
   </section>
@@ -131,44 +135,18 @@ select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background
 <script>
 /* ================= settings ================= */
 const CHAT_URL = "";   // set to the chat helper's address once it is live, e.g. https://heart-hotel-chat.<account>.workers.dev/v1/customize
-const STORE = "heartHotel.v1";
+const STORE = {hotel:"heartHotel.v1", boat:"heartHotel.boat.v1", plane:"heartHotel.plane.v1"};
+const KIND_STORE = "heartHotel.kind";
 
 /* ================= starter choices (10 each) ================= */
-const FLOOR_IDEAS = ["My own room (self-love)","Family I live with","My partner","Extended family","Close friends","My students","Colleagues","My students' families","Mentors and teachers","Neighbours and community"];
+const LEVEL_IDEAS = ["Myself (self-love)","Family I live with","My partner","Extended family","Close friends","My students","Colleagues","My students' families","Mentors and teachers","Neighbours and community"];
 
-const BASE_FIELDS = [
- {key:"door", label:"The door", q:"How is the door between you and this person?", opts:[
-  "Wide open: come and go as you like","Open, but knock first","Open at set times","Ajar: I check in now and then","Open when you ask for help",
-  "I come to your door, you don't come to mine","Closed for now, but I still say hello","Locked, because there is real danger","You hold the key and choose when to open","Glass door: we see each other, with space between us"]},
- {key:"carry", label:"Bags I help carry", q:"What do you help this person carry?", opts:[
-  "Homework and school worries","Feeling left out","Big feelings after a hard day","Family changes","Worries about friends",
-  "Tiredness and stress","Learning a new language or place","Fear of making mistakes","Grief or loss","Nothing for now: they carry their own bags well"]},
- {key:"advice", label:"Advice I offer, never force", q:"How do you suggest without forcing?", opts:[
-  "\"Have you thought about trying...?\"","Show the map: the options, then they choose","Tell a story from my own life","Point them to someone who knows more","Ask what they think first",
-  "Offer a book, video or other resource","Help them make a plan, one step at a time","Remind them of what worked before","Wait until they ask","Say what I see, then let it go"]},
- {key:"boundary", label:"My boundary", q:"What boundary keeps this room safe for both of you?", opts:[
-  "I don't share my personal phone number","We meet in shared spaces, not alone behind a closed door","I keep school time and home time apart","I don't keep secrets that could hurt someone","I say no to things that go against my values",
-  "I take a pause before I reply when I'm upset","I don't do the work for them","Hugs only when they offer one","I won't fix everything: some things are theirs to solve","I keep their stories private unless someone is in danger"]},
- {key:"service", label:"Room service", q:"How do you show this person care?", opts:[
-  "A warm greeting by name","Noticing when something is off","Listening without fixing","Celebrating small wins","A high five, fist bump or hug (their choice)",
-  "Remembering what matters to them","Kind words written down","Making time just for them","Saying sorry when I get it wrong","Laughing together"]},
- {key:"desk", label:"Calls to the front desk", q:"How often does this person ring you, and how do you answer?", opts:[
-  "Many times a day, and I always pick up","Every day","A few times a week","Only when something big happens","Rarely, but I check in on them",
-  "They call, and I answer within my work hours","They call a lot, and I'm learning to set limits","They don't call yet: I'm building trust","We have a regular time to talk","I call them more than they call me"]}
-];
-
-const LOBBY_OPTS = ["Everyone is welcome here","No put-downs, about anyone","We knock before we enter","Phones away when we are together","Mistakes are part of learning",
- "We say sorry and make it right","Real danger outside: the door closes","Everyone's culture belongs here","The concierge rests too","We help each other carry bags"];
-
-const TEST_QS = [
- "Is my door open so this person can grow and enjoy their life?",
- "When I close it, is it because of real danger, and not to keep power?",
- "Do my rules protect everyone, me included?",
- "Am I suggesting, and not forcing?"
-];
+const CREW = ["Their family","My colleagues","The school counselor","Their friends","Other teachers","My own family and friends","A coach or mentor","The school nurse","Community or faith leaders","My principal or school leader"];
 
 const THEMES = {
   rose:{bg:"#FDF1F2",wall:"#F7D9DC",roof:"#E8566C",accent:"#E8566C",window:"#FFF8EC",decor:["💗","🌷"]},
+  sea:{bg:"#E8F4F8",wall:"#FFF8EC",roof:"#1F5F8B",accent:"#E8566C",window:"#FFFFFF",decor:["🐬","☀️","🐚"]},
+  sky:{bg:"#EAF3FC",wall:"#FFFFFF",roof:"#3A6EA5",accent:"#3A6EA5",window:"#FFF8EC",decor:["☁️","🌈","☁️"]},
   beach:{bg:"#EAF7FB",wall:"#F6E7C8",roof:"#2E9CCA",accent:"#E9825B",window:"#FFFFFF",decor:["🌴","🐚","☀️"]},
   forest:{bg:"#EEF5EC",wall:"#D9E8D2",roof:"#4F7A4A",accent:"#3E8E5E",window:"#FFF9E8",decor:["🌲","🍄","🦉"]},
   night:{bg:"#1F2340",wall:"#3B4170",roof:"#F2C14E",accent:"#F2C14E",window:"#FFE9A8",decor:["🌙","⭐","✨"],ink:"#F4F1FF",soft:"#C8C3E8",card:"#2A2F55",line:"#4B5185"},
@@ -178,201 +156,412 @@ const THEMES = {
   sunset:{bg:"#FFF3E8",wall:"#FFD9B8",roof:"#E2574C",accent:"#F08A24",window:"#FFF8EC",decor:["🌅","🧡","🌺"]}
 };
 
+const PICTURES = {
+ hotel:{
+  label:"Hotel", emoji:"🏨", thing:"hotel", defaultName:"My Heart Hotel", theme:"rose",
+  intro:"You are the concierge. Each floor is a kind of closeness. Each room is a person.",
+  level:"Floor", levels:"Floors", unit:"room",
+  levelHint:"Floor 1 sits right above the lobby, closest to you. Put the people you are most devoted to there. Higher floors can hold other kinds of love, like students or colleagues.",
+  defaultLevels:["Family I live with","Close friends","My students"],
+  fields:[
+   {key:"door", label:"The door", q:"How is the door between you and this person?", alias:/door/, opts:[
+    "Wide open: come and go as you like","Open, but knock first","Open at set times","Ajar: I check in now and then","Open when you ask for help",
+    "I come to your door, you don't come to mine","Closed for now, but I still say hello","Locked, because there is real danger","You hold the key and choose when to open","Glass door: we see each other, with space between us"]},
+   {key:"carry", label:"Bags I help carry", q:"What do you help this person carry?", alias:/carry|bag/, opts:[
+    "Homework and school worries","Feeling left out","Big feelings after a hard day","Family changes","Worries about friends",
+    "Tiredness and stress","Learning a new language or place","Fear of making mistakes","Grief or loss","Nothing for now: they carry their own bags well"]},
+   {key:"advice", label:"Advice I offer, never force", q:"How do you suggest without forcing?", alias:/advice|suggest/, opts:[
+    "\"Have you thought about trying...?\"","Show the map: the options, then they choose","Tell a story from my own life","Point them to someone who knows more","Ask what they think first",
+    "Offer a book, video or other resource","Help them make a plan, one step at a time","Remind them of what worked before","Wait until they ask","Say what I see, then let it go"]},
+   {key:"boundary", label:"My boundary", q:"What boundary keeps this room safe for both of you?", alias:/boundar/, opts:[
+    "I don't share my personal phone number","We meet in shared spaces, not alone behind a closed door","I keep school time and home time apart","I don't keep secrets that could hurt someone","I say no to things that go against my values",
+    "I take a pause before I reply when I'm upset","I don't do the work for them","Hugs only when they offer one","I won't fix everything: some things are theirs to solve","I keep their stories private unless someone is in danger"]},
+   {key:"service", label:"Room service", q:"How do you show this person care?", alias:/service|care/, opts:[
+    "A warm greeting by name","Noticing when something is off","Listening without fixing","Celebrating small wins","A high five, fist bump or hug (their choice)",
+    "Remembering what matters to them","Kind words written down","Making time just for them","Saying sorry when I get it wrong","Laughing together"]},
+   {key:"desk", label:"Calls to the front desk", q:"How often does this person ring you, and how do you answer?", alias:/desk|call|ring/, opts:[
+    "Many times a day, and I always pick up","Every day","A few times a week","Only when something big happens","Rarely, but I check in on them",
+    "They call, and I answer within my work hours","They call a lot, and I'm learning to set limits","They don't call yet: I'm building trust","We have a regular time to talk","I call them more than they call me"]}
+  ],
+  rulesTitle:"Lobby rules", rulesSign:"LOBBY RULES", rulesHint:"Rules that protect everyone in your hotel, you included. Pick some or type your own.",
+  rules:["Everyone is welcome here","No put-downs, about anyone","We knock before we enter","Phones away when we are together","Mistakes are part of learning",
+   "We say sorry and make it right","Real danger outside: the door closes","Everyone's culture belongs here","The concierge rests too","We help each other carry bags"],
+  testTitle:"The Concierge Test",
+  test:["Is my door open so this person can grow and enjoy their life?","When I close it, is it because of real danger, and not to keep power?","Do my rules protect everyone, me included?","Am I suggesting, and not forcing?"],
+  ideas:["Make it a beach hotel","Add \"I bring snacks\" to room service","Add a question: what they taught me","Call my hotel The Sunshine Inn"]
+ },
+ boat:{
+  label:"Boat", emoji:"⛵", thing:"boat", defaultName:"My Heart Boat", theme:"sea",
+  intro:"Your heart is a boat. Each deck is a kind of closeness. Each cabin is a person who sails with you.",
+  level:"Deck", levels:"Decks", unit:"cabin",
+  levelHint:"Deck 1 sits right above the hull, closest to you. Put the people you are most devoted to there. Higher decks can hold other kinds of love, like students or colleagues.",
+  defaultLevels:["Family I live with","Close friends","My students"],
+  fields:[
+   {key:"captain", label:"The captain", q:"Who steers when you sail together?", alias:/captain|steer|wheel/, opts:[
+    "We take turns at the wheel","We steer together","I steer, and I ask where they want to go","They steer, and I trust them","I steer for now, because they are young",
+    "We check the map together before we turn","A grown-up they trust steers with me","They are learning to steer, and I coach","We each sail our own boat, side by side","We're still getting to know each other"]},
+   {key:"anchor", label:"The anchor", q:"What keeps you both steady when the water moves fast?", alias:/anchor|steady/, opts:[
+    "Trust","Our routines","Keeping my promises","Values we share","Saying sorry and starting again",
+    "Knowing they belong here","Patience","Honest words","Our history together","Faith or culture we share"]},
+   {key:"wind", label:"Wind in our sails", q:"What moves this relationship forward?", alias:/wind|sail/, opts:[
+    "Encouragement","Goals we share","Laughing together","Curiosity about each other","Small wins we celebrate",
+    "Learning something new together","Time together","Kind surprises","Their ideas and dreams","Feeling heard"]},
+   {key:"crew", label:"The crew", q:"Who else helps on this trip?", alias:/crew/, opts:CREW},
+   {key:"raft", label:"The safety raft", q:"If the water gets rough, what keeps you both safe?", alias:/raft|safe/, opts:[
+    "Taking a break and coming back","Talking to a trusted adult","Following the school's safety steps","Calling home","A calm-down corner",
+    "Asking the counselor for help","Writing it down and talking later","Saying \"I need help\"","Checking in the next day","Knowing it's OK to step off the boat"]},
+   {key:"storms", label:"Rough water", q:"What storms might you hit together?", alias:/storm|rough|wave/, opts:[
+    "Disagreements","Big feelings","Changes at home","Being misunderstood","Too much on my plate",
+    "Tests and pressure","Friend drama","Cultural misunderstandings","Moving away","Feeling left out"]}
+  ],
+  rulesTitle:"Rules on board", rulesSign:"RULES ON BOARD", rulesHint:"Rules that keep everyone on your boat safe, you included. Pick some or type your own.",
+  rules:["Everyone gets a life jacket","No one is thrown overboard","We all help row","The captain listens to the crew","We say sorry and make it right",
+   "Everyone's culture belongs on board","Real danger: we head for shore","Mistakes are part of learning","The captain rests too","No put-downs, about anyone"],
+  testTitle:"The Captain's Check",
+  test:["Does this person have room to grow and enjoy the trip?","Do we both get a say in where we sail?","When I head for shore, is it because of real danger, and not to keep control?","Am I suggesting, and not forcing?"],
+  ideas:["Make it look like a sunset","Add \"Music we share\" to the anchor","Add a question: the lighthouse that guides us","Call my boat The Brave Heart"]
+ },
+ plane:{
+  label:"Airplane", emoji:"✈️", thing:"plane", defaultName:"My Heart Flight", theme:"sky",
+  intro:"Love is a flight you take together. Each row is a kind of closeness. Each seat is a person on your flight.",
+  level:"Row", levels:"Rows", unit:"seat",
+  levelHint:"Row 1 sits right behind the cockpit, closest to you. Put the people you are most devoted to there. Rows further back can hold other kinds of love, like students or colleagues.",
+  defaultLevels:["Family I live with","Close friends","My students"],
+  fields:[
+   {key:"flight", label:"The flight", q:"What kind of trip are you taking together?", alias:/flight|kind of trip/, opts:[
+    "A friendship","Teaching and learning together","Family love","A mentor and a mentee","Working side by side",
+    "A new friendship, just taking off","A long trip we've taken for years","A short trip: one school year","Love for my community","Caring for someone who needs extra help"]},
+   {key:"passport", label:"Passport control", q:"How do you each show up as who you really are?", alias:/passport|really are|myself/, opts:[
+    "I share who I really am","They can be themselves with me","I say their name the right way","We share our cultures and languages","I don't pretend to be perfect",
+    "They don't have to earn my care","We both bring our own stories","I show my real feelings, in a calm way","They can say what they think","We laugh at the same things"]},
+   {key:"security", label:"Security check", q:"What do you learn, and which boundaries do you set, before you board?", alias:/security|boundar/, opts:[
+    "Getting to know what they like","Learning about their family and culture","Asking what helps them feel safe","Setting school and home boundaries","Agreeing on how we talk to each other",
+    "Learning what upsets them","Telling them what I can and can't do","Hugs only when they offer one","Checking with their family","Taking it slow at the start"]},
+   {key:"pilot", label:"Who steers?", q:"A flight has one pilot. In this relationship, who steers?", alias:/pilot|steer|fly/, opts:[
+    "We take turns","We fly together, as co-pilots","I fly, and I ask where they want to go","They fly, and I trust them","I fly for now, because they are young",
+    "We check the map together before we turn","A grown-up they trust flies with me","They are learning to fly, and I coach","We each fly our own plane, side by side","We're still deciding"]},
+   {key:"crew", label:"The crew", q:"Who can you both check in with during the flight?", alias:/crew/, opts:CREW},
+   {key:"ticket", label:"Return ticket", q:"If the flight doesn't go well, how does each of you get home safely?", alias:/return|ticket|home/, opts:[
+    "Taking a break","Talking to a trusted adult","Following the school's safety steps","Saying \"I need help\"","Ending the friendship kindly",
+    "Asking the counselor to help","Going back to my own people","Changing seats: a new class or group","Knowing it's OK to leave","Starting again another day"]},
+   {key:"trip", label:"The trip ahead", q:"When you land, what do you hope the trip holds?", alias:/trip|land/, opts:[
+    "Growing up strong","A friendship that lasts","Learning from each other","Feeling at home here","Finding their voice",
+    "Trusting each other more","New adventures","Being proud of themselves","Knowing they are loved","We don't know yet, and that's OK"]}
+  ],
+  rulesTitle:"Rules on this flight", rulesSign:"CABIN RULES", rulesHint:"Rules that keep everyone on your flight safe, you included. Pick some or type your own.",
+  rules:["Everyone has a seat","Seatbelts on when it's bumpy","We help each other with bags","Kind words to the crew","Everyone's culture belongs on board",
+   "Real danger: we land the plane","Mistakes are part of learning","We take turns at the window","The pilot rests too","No put-downs, about anyone"],
+  testTitle:"The Pre-flight Check",
+  test:["Do we both show up as who we really are?","Did we set boundaries before we boarded?","Do we both have a say in who steers?","Is there always a return ticket?"],
+  ideas:["Make it a night sky","Add \"Grandparents\" to the crew","Add a question: souvenirs we bring home","Call my plane Heart Air"]
+ }
+};
+
 /* ================= state ================= */
 const uid = () => Math.random().toString(36).slice(2,9);
-function fresh(){
-  return {
-    name:"My Heart Hotel",
-    theme:{...THEMES.rose},
-    floors:[
-      {id:uid(), name:"Family I live with", rooms:[]},
-      {id:uid(), name:"Close friends", rooms:[]},
-      {id:uid(), name:"My students", rooms:[]}
-    ],
-    extraOpts:{},      // field key -> [your own starter choices added by you or the helper]
-    customFields:[],   // {key,label,q,opts:[]}
-    fieldLabels:{},    // key -> renamed label
-    lobby:[],
-    selected:null      // room id
-  };
+let KIND = (location.hash.slice(1) in PICTURES) ? location.hash.slice(1) : (localStorage.getItem(KIND_STORE) || "hotel");
+if (!(KIND in PICTURES)) KIND = "hotel";
+let A = PICTURES[KIND];
+function fresh(kind){
+  const P = PICTURES[kind || KIND];
+  return { kind: kind || KIND, name:P.defaultName, theme:{...THEMES[P.theme]},
+    floors:P.defaultLevels.map(n => ({id:uid(), name:n, rooms:[]})),
+    extraOpts:{}, customFields:[], fieldLabels:{}, lobby:[], selected:null };
 }
-let S;
-try { S = JSON.parse(localStorage.getItem(STORE)) || fresh(); } catch(e){ S = fresh(); }
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){} };
+function load(kind){
+  try { const d = JSON.parse(localStorage.getItem(STORE[kind])); if (d && Array.isArray(d.floors)) return Object.assign(fresh(kind), d, {kind}); } catch(e){}
+  return fresh(kind);
+}
+let S = load(KIND);
+const save = () => { try { localStorage.setItem(STORE[KIND], JSON.stringify(S)); localStorage.setItem(KIND_STORE, KIND); } catch(e){} };
 
-const allFields = () => BASE_FIELDS.concat(S.customFields || []);
+function switchTo(kind){
+  if (!(kind in PICTURES) || kind === KIND) return;
+  save(); KIND = kind; A = PICTURES[kind]; S = load(kind);
+  history.replaceState(null, "", "#" + kind);
+  chatLog.innerHTML = ""; greet(); renderChatIdeas(); render();
+}
+
+const allFields = () => A.fields.concat(S.customFields || []);
 const labelOf = f => (S.fieldLabels && S.fieldLabels[f.key]) || f.label;
 const optsOf = f => (f.opts || []).concat((S.extraOpts && S.extraOpts[f.key]) || []);
 function findRoom(id){ for (const fl of S.floors) for (const r of fl.rooms) if (r.id === id) return {fl, r}; return null; }
+const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
 
 /* ================= helpers ================= */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cut = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n-1) + "…" : s; };
 const el = (tag, attrs={}, kids=[]) => { const e = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
   for (const k of [].concat(kids)) if (k) e.append(k); return e; };
 const isHex = c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
 
 function applyTheme(){
-  const t = S.theme || THEMES.rose, r = document.documentElement.style;
+  const t = S.theme || THEMES[A.theme], r = document.documentElement.style;
   r.setProperty("--bg", t.bg); r.setProperty("--wall", t.wall); r.setProperty("--roof", t.roof);
   r.setProperty("--accent", t.accent); r.setProperty("--window", t.window);
   r.setProperty("--ink", t.ink || "#4B3A2E"); r.setProperty("--soft", t.soft || "#8A7466");
   r.setProperty("--card", t.card || "#ffffff"); r.setProperty("--line", t.line || "#EAD9DA");
 }
 
-/* door colour from the first door choice */
-function doorKind(r){
-  const d = ((r.answers || {}).door || [])[0] || "";
-  if (/locked|danger/i.test(d)) return "locked";
-  if (/closed/i.test(d)) return "closed";
-  if (/knock|set times|ajar|ask for help|come to your door|key|glass/i.test(d)) return "knock";
-  if (d) return "open";
-  return "none";
+/* status colour: the door on the hotel, the check score on the boat and plane */
+const STATUS_COL = {open:"#5DB37E", knock:"#F2B544", closed:"#A79C98", locked:"#C9483F", none:"#D9CFCB", pass:"#5DB37E", some:"#F2B544"};
+function statusOf(r){
+  if (KIND === "hotel"){
+    const d = ((r.answers || {}).door || [])[0] || "";
+    if (/locked|danger/i.test(d)) return "locked";
+    if (/closed/i.test(d)) return "closed";
+    if (/knock|set times|ajar|ask for help|come to your door|key|glass/i.test(d)) return "knock";
+    return d ? "open" : "none";
+  }
+  const n = A.test.filter((_,i) => (r.test || [])[i]).length;
+  return n === A.test.length ? "pass" : n ? "some" : "none";
 }
-const DOOR_COL = {open:"#5DB37E", knock:"#F2B544", closed:"#A79C98", locked:"#C9483F", none:"#D9CFCB"};
+function legend(){
+  const items = KIND === "hotel"
+    ? [["open","Open"],["knock","Knock first"],["closed","Closed for now"],["locked","Locked: danger"]]
+    : [["pass",`${A.testTitle}: 4 of 4`],["some","Some ticked"],["none","Not yet"]];
+  return `<div class="hint noprint" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${KIND === "hotel" ? "Door colours:" : "Colours:"}` +
+    items.map(([k,l]) => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${STATUS_COL[k]};vertical-align:-1px"></span> ${esc(l)}</span>`).join("") + `</div>`;
+}
+function rulesSign(x, y, w){
+  const t = S.theme, rules = S.lobby.slice(0,4);
+  let g = `<rect x="${x}" y="${y}" width="${w}" height="${24+Math.max(1,rules.length)*17 + (S.lobby.length > 4 ? 14 : 0)}" rx="6" fill="${t.window}" stroke="${t.roof}"/>`;
+  g += `<text x="${x+w/2}" y="${y+16}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.roof}">${esc(A.rulesSign)}</text>`;
+  if (!rules.length) g += `<text x="${x+w/2}" y="${y+34}" text-anchor="middle" font-size="11" fill="#8A7466" font-style="italic">Add some below</text>`;
+  rules.forEach((r,i) => g += `<text x="${x+8}" y="${y+34+i*17}" font-size="11" fill="#4B3A2E">• ${esc(cut(r, Math.floor(w/6.2)))}</text>`);
+  if (S.lobby.length > 4) g += `<text x="${x+w/2}" y="${y+34+4*17}" text-anchor="middle" font-size="10" fill="#8A7466">+ ${S.lobby.length-4} more</text>`;
+  return g;
+}
+const roomAttrs = r => `class="svgroom" data-room="${r.id}" style="cursor:pointer" role="button" aria-label="${esc(r.name)}"`;
 
-/* ================= drawing ================= */
+/* ================= drawings ================= */
 function drawHotel(){
   const t = S.theme, W = 600, FH = 104, LOB = 140, ROOF = 92;
   const floors = S.floors, H = ROOF + floors.length*FH + LOB + 20;
-  let g = "";
-  g += `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
-  // roof
+  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
   g += `<path d="M40,${ROOF} L${W/2},14 L${W-40},${ROOF} Z" fill="${t.roof}"/>`;
   g += `<rect x="${W/2-150}" y="${ROOF-46}" width="300" height="38" rx="10" fill="${t.window}" stroke="${t.roof}" stroke-width="3"/>`;
-  g += `<text x="${W/2}" y="${ROOF-21}" text-anchor="middle" font-size="19" font-weight="700" fill="#4B3A2E">${esc(S.name).slice(0,60)}</text>`;
-  (t.decor || []).slice(0,6).forEach((d,i,arr) => { const x = 60 + i*((W-120)/Math.max(1,arr.length-1||1)); g += `<text x="${arr.length===1?W/2:x}" y="${ROOF+4}" text-anchor="middle" font-size="24">${esc(d)}</text>`; });
-  // floors, top floor first
+  g += `<text x="${W/2}" y="${ROOF-21}" text-anchor="middle" font-size="19" font-weight="700" fill="#4B3A2E">${esc(cut(S.name, 30))}</text>`;
+  (t.decor || []).slice(0,6).forEach((d,i,arr) => { const x = arr.length === 1 ? W/2 : 60 + i*((W-120)/(arr.length-1)); g += `<text x="${x}" y="${ROOF+4}" text-anchor="middle" font-size="24">${esc(d)}</text>`; });
   for (let i = floors.length-1; i >= 0; i--){
     const fl = floors[i], y = ROOF + (floors.length-1-i)*FH;
     g += `<rect x="40" y="${y}" width="${W-80}" height="${FH}" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
-    g += `<text x="52" y="${y+20}" font-size="13" font-weight="700" fill="${t.roof}">Floor ${i+1}: ${esc(fl.name).slice(0,48)}</text>`;
-    const n = Math.max(fl.rooms.length, 1), slot = (W-104)/Math.max(n,4);
+    g += `<text x="52" y="${y+20}" font-size="13" font-weight="700" fill="${t.roof}">Floor ${i+1}: ${esc(cut(fl.name, 48))}</text>`;
+    const slot = (W-104)/Math.max(fl.rooms.length,4);
     if (!fl.rooms.length) g += `<text x="${W/2}" y="${y+64}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No rooms yet</text>`;
     fl.rooms.forEach((r,j) => {
-      const x = 52 + j*slot, w = Math.min(slot-10, 118), sel = S.selected === r.id;
-      const dk = doorKind(r);
-      g += `<g class="svgroom" data-room="${r.id}" style="cursor:pointer">`;
+      const x = 52 + j*slot, w = Math.min(slot-10, 118), sel = S.selected === r.id, dk = statusOf(r);
+      g += `<g ${roomAttrs(r)}>`;
       g += `<rect x="${x}" y="${y+28}" width="${w}" height="66" rx="8" fill="${t.window}" stroke="${sel ? t.accent : "#00000022"}" stroke-width="${sel?4:1.5}"/>`;
-      g += `<rect x="${x+w/2-11}" y="${y+56}" width="22" height="38" rx="3" fill="${DOOR_COL[dk]}"/>`;
+      g += `<rect x="${x+w/2-11}" y="${y+56}" width="22" height="38" rx="3" fill="${STATUS_COL[dk]}"/>`;
       if (dk === "knock") g += `<rect x="${x+w/2-11}" y="${y+56}" width="11" height="38" fill="#ffffff55"/>`;
       if (dk === "locked") g += `<circle cx="${x+w/2+5}" cy="${y+76}" r="3" fill="#fff"/>`;
-      g += `<text x="${x+w/2}" y="${y+47}" text-anchor="middle" font-size="13" font-weight="700" fill="#4B3A2E">${esc(r.name).slice(0,14)}</text>`;
-      g += `</g>`;
+      g += `<text x="${x+w/2}" y="${y+47}" text-anchor="middle" font-size="13" font-weight="700" fill="#4B3A2E">${esc(cut(r.name, Math.max(4, Math.floor(w/8))))}</text></g>`;
     });
   }
-  // lobby
   const ly = ROOF + floors.length*FH;
   g += `<rect x="40" y="${ly}" width="${W-80}" height="${LOB}" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
   g += `<text x="52" y="${ly+20}" font-size="13" font-weight="700" fill="${t.roof}">Lobby</text>`;
-  // front door
   g += `<rect x="${W/2-34}" y="${ly+58}" width="68" height="82" rx="34" fill="${t.roof}"/><rect x="${W/2-28}" y="${ly+66}" width="56" height="74" rx="28" fill="${t.window}"/><line x1="${W/2}" y1="${ly+66}" x2="${W/2}" y2="${ly+140}" stroke="${t.roof}" stroke-width="3"/>`;
-  // concierge desk + heart
   g += `<rect x="70" y="${ly+92}" width="130" height="40" rx="6" fill="${t.roof}"/><text x="135" y="${ly+117}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">CONCIERGE (YOU)</text>`;
   g += `<circle cx="135" cy="${ly+66}" r="20" fill="#F3C9A8"/><circle cx="128" cy="${ly+63}" r="2.6" fill="#4B3A2E"/><circle cx="142" cy="${ly+63}" r="2.6" fill="#4B3A2E"/><path d="M128,${ly+72} Q135,${ly+78} 142,${ly+72}" stroke="#4B3A2E" stroke-width="2" fill="none"/>`;
-  // lobby rules sign
-  const rules = S.lobby.slice(0,4);
-  g += `<rect x="${W-230}" y="${ly+30}" width="180" height="${24+Math.max(1,rules.length)*17}" rx="6" fill="${t.window}" stroke="${t.roof}"/>`;
-  g += `<text x="${W-140}" y="${ly+46}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.roof}">LOBBY RULES</text>`;
-  if (!rules.length) g += `<text x="${W-140}" y="${ly+64}" text-anchor="middle" font-size="11" fill="#8A7466" font-style="italic">Add some below</text>`;
-  rules.forEach((r,i) => g += `<text x="${W-222}" y="${ly+64+i*17}" font-size="11" fill="#4B3A2E">• ${esc(r).slice(0,28)}</text>`);
-  if (S.lobby.length > 4) g += `<text x="${W-140}" y="${ly+64+4*17}" text-anchor="middle" font-size="10" fill="#8A7466">+ ${S.lobby.length-4} more</text>`;
+  g += rulesSign(W-230, ly+30, 180);
   g += `<rect x="20" y="${ly+LOB}" width="${W-40}" height="10" rx="5" fill="${t.roof}"/>`;
-  // legend
-  const leg = [["open","Open"],["knock","Knock first"],["closed","Closed for now"],["locked","Locked: danger"]];
-  let lg = `<div class="hint noprint" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">Door colours:` + leg.map(([k,l]) => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${DOOR_COL[k]};vertical-align:-1px"></span> ${l}</span>`).join("") + `</div>`;
-  document.getElementById("drawing").innerHTML = `<svg viewBox="0 0 ${W} ${H+12}" role="img" aria-label="Your hotel with ${floors.length} floors">${g}</svg>` + lg + `<p class="hint noprint">Tap a room in the drawing to fill it in.</p>`;
+  return {g, W, H: H+12};
+}
+
+function waves(y, W, H, col, op){
+  let d = `M0,${y}`; for (let x = 0; x < W; x += 50) d += ` q12.5,-9 25,0 q12.5,9 25,0`;
+  return `<path d="${d} L${W},${H} L0,${H} Z" fill="${col}" opacity="${op}"/>`;
+}
+function drawBoat(){
+  const t = S.theme, W = 600, FH = 100, TOP = 160, HULL = 150, SEA = 50, decks = S.floors, n = decks.length;
+  const hy = TOP + n*FH, H = hy + HULL + SEA;
+  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
+  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-50-(i>>1)*40 : 50+(i>>1)*40; g += `<text x="${x}" y="${40+(i>>1)*30}" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  // mast and sails
+  g += `<rect x="${W/2-4}" y="14" width="8" height="${TOP-14}" fill="#7A5A3A"/>`;
+  g += `<path d="M${W/2+8},26 L${W/2+8},${TOP-14} L${W/2+175},${TOP-14} Z" fill="${t.window}" stroke="${t.roof}" stroke-width="3"/>`;
+  g += `<path d="M${W/2-8},44 L${W/2-8},${TOP-14} L${W/2-135},${TOP-14} Z" fill="${t.wall}" stroke="${t.roof}" stroke-width="3"/>`;
+  g += `<path d="M${W/2+4},14 L${W/2+44},24 L${W/2+4},34 Z" fill="${t.accent}"/>`;
+  // decks, top deck first
+  for (let i = n-1; i >= 0; i--){
+    const dk = decks[i], y = TOP + (n-1-i)*FH;
+    g += `<rect x="70" y="${y}" width="${W-140}" height="${FH}" rx="6" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
+    g += `<text x="82" y="${y+19}" font-size="13" font-weight="700" fill="${t.roof}">Deck ${i+1}: ${esc(cut(dk.name, 44))}</text>`;
+    if (!dk.rooms.length) g += `<text x="${W/2}" y="${y+62}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No cabins yet</text>`;
+    const slot = (W-160)/Math.max(dk.rooms.length,4), r0 = Math.min(22, slot/2-8);
+    dk.rooms.forEach((r,j) => {
+      const cx = 80 + j*slot + slot/2, cy = y+50, sel = S.selected === r.id;
+      g += `<g ${roomAttrs(r)}>`;
+      if (sel) g += `<circle cx="${cx}" cy="${cy}" r="${r0+8}" fill="none" stroke="${t.accent}" stroke-width="3"/>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="${r0}" fill="${t.window}" stroke="${STATUS_COL[statusOf(r)]}" stroke-width="6"/>`;
+      g += `<circle cx="${cx-r0/3}" cy="${cy-r0/3}" r="${r0/4}" fill="#ffffff"/>`;
+      g += `<text x="${cx}" y="${y+91}" text-anchor="middle" font-size="13" font-weight="700" fill="${t.ink || "#4B3A2E"}">${esc(cut(r.name, Math.max(4, Math.floor(slot/8))))}</text></g>`;
+    });
+  }
+  // hull, name and rules
+  g += `<path d="M20,${hy} L${W-20},${hy} L${W-85},${hy+HULL} L85,${hy+HULL} Z" fill="${t.roof}"/>`;
+  g += `<text x="${W/2}" y="${hy+30}" text-anchor="middle" font-size="20" font-weight="700" fill="#ffffff">${esc(cut(S.name, 36))}</text>`;
+  g += rulesSign(W/2-150, hy+42, 300);
+  // anchor at the bow, safety raft at the stern
+  g += `<line x1="44" y1="${hy+8}" x2="44" y2="${H-34}" stroke="#6B6B6B" stroke-width="3"/><text x="44" y="${H-8}" text-anchor="middle" font-size="30">⚓</text>`;
+  g += waves(hy+HULL-34, W, H, "#5BA7D1", .6);
+  g += `<path d="M${W-26},${hy+10} Q${W-10},${hy+HULL-30} ${W-48},${hy+HULL-6}" stroke="#7A5A3A" stroke-width="2" fill="none"/>`;
+  g += `<ellipse cx="${W-58}" cy="${hy+HULL+2}" rx="40" ry="13" fill="#F08A24" stroke="#C2661A" stroke-width="2"/><text x="${W-58}" y="${hy+HULL+6}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">SAFETY RAFT</text>`;
+  return {g, W, H};
+}
+
+function drawPlane(){
+  const t = S.theme, W = 600, rows = S.floors, n = Math.max(rows.length, 1), NOSE = 150, RH = 92, TAIL = 150;
+  const most = Math.max(4, ...rows.map(r => r.rooms.length)), FW = Math.min(500, most*66 + 40), cx = W/2, fx = cx - FW/2;
+  const bodyEnd = NOSE + n*RH, signY = bodyEnd + TAIL + 16, H = signY + 24 + Math.max(1, Math.min(4, S.lobby.length))*17 + 30;
+  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
+  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-46 : 46, y = 60 + i*((H-140)/5); g += `<text x="${x}" y="${y}" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  // wings and tail behind the body
+  const wy = NOSE + n*RH*0.25;
+  g += `<path d="M${fx+6},${wy} L14,${wy+100} L14,${wy+128} L${fx+6},${wy+86} Z" fill="${t.roof}" opacity=".85"/>`;
+  g += `<path d="M${fx+FW-6},${wy} L${W-14},${wy+100} L${W-14},${wy+128} L${fx+FW-6},${wy+86} Z" fill="${t.roof}" opacity=".85"/>`;
+  const ty = bodyEnd + TAIL - 60;
+  g += `<path d="M${cx-20},${ty-20} L${cx-140},${ty+30} L${cx-140},${ty+48} L${cx-20},${ty+26} Z" fill="${t.roof}" opacity=".85"/>`;
+  g += `<path d="M${cx+20},${ty-20} L${cx+140},${ty+30} L${cx+140},${ty+48} L${cx+20},${ty+26} Z" fill="${t.roof}" opacity=".85"/>`;
+  // body
+  g += `<path d="M${fx},${NOSE} C${fx},${NOSE-80} ${cx-FW*0.22},14 ${cx},14 C${cx+FW*0.22},14 ${fx+FW},${NOSE-80} ${fx+FW},${NOSE} L${fx+FW},${bodyEnd} C${fx+FW},${bodyEnd+TAIL*0.7} ${cx+26},${bodyEnd+TAIL-6} ${cx},${bodyEnd+TAIL} C${cx-26},${bodyEnd+TAIL-6} ${fx},${bodyEnd+TAIL*0.7} ${fx},${bodyEnd} Z" fill="${t.wall}" stroke="${t.roof}" stroke-width="3"/>`;
+  g += `<path d="M${cx-FW*0.28},78 Q${cx},48 ${cx+FW*0.28},78 L${cx+FW*0.22},96 Q${cx},84 ${cx-FW*0.22},96 Z" fill="#9FC9EA" stroke="${t.roof}" stroke-width="2"/>`;
+  g += `<text x="${cx}" y="${NOSE-24}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.roof}">COCKPIT</text>`;
+  // rows, row 1 nearest the cockpit
+  rows.forEach((row,i) => {
+    const y = NOSE + i*RH;
+    g += `<line x1="${fx+8}" y1="${y}" x2="${fx+FW-8}" y2="${y}" stroke="${t.roof}" stroke-width="1" stroke-dasharray="4 4"/>`;
+    g += `<text x="${fx+14}" y="${y+18}" font-size="12" font-weight="700" fill="${t.roof}">Row ${i+1}: ${esc(cut(row.name, Math.floor(FW/8)))}</text>`;
+    if (!row.rooms.length) g += `<text x="${cx}" y="${y+56}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No seats yet</text>`;
+    const k = row.rooms.length, slot = Math.min(66, (FW-30)/Math.max(k,1)), sx = cx - k*slot/2;
+    row.rooms.forEach((r,j) => {
+      const x = sx + j*slot, sel = S.selected === r.id, col = STATUS_COL[statusOf(r)];
+      g += `<g ${roomAttrs(r)}>`;
+      g += `<rect x="${x+6}" y="${y+26}" width="${slot-12}" height="38" rx="9" fill="${t.window}" stroke="${sel ? t.accent : col}" stroke-width="${sel ? 4 : 3}"/>`;
+      g += `<rect x="${x+6}" y="${y+26}" width="${slot-12}" height="10" rx="5" fill="${col}"/>`;
+      g += `<text x="${x+slot/2}" y="${y+81}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.ink || "#4B3A2E"}">${esc(cut(r.name, Math.max(3, Math.floor(slot/7.5))))}</text></g>`;
+    });
+  });
+  if (!rows.length) g += `<text x="${cx}" y="${NOSE+50}" text-anchor="middle" font-size="13" fill="#8A7466" font-style="italic">No rows yet</text>`;
+  g += `<text x="${cx}" y="${bodyEnd+44}" text-anchor="middle" font-size="18" font-weight="700" fill="${t.ink || "#4B3A2E"}">${esc(cut(S.name, Math.floor(FW/11)))}</text>`;
+  g += rulesSign(cx-150, signY, 300);
+  return {g, W, H};
+}
+
+function drawPicture(){
+  const {g, W, H} = (KIND === "boat" ? drawBoat : KIND === "plane" ? drawPlane : drawHotel)();
+  document.getElementById("drawing").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your ${A.thing} with ${S.floors.length} ${A.levels.toLowerCase()}">${g}</svg>` + legend() + `<p class="hint noprint">Tap a ${A.unit} in the drawing to fill it in.</p>`;
   document.querySelectorAll(".svgroom").forEach(n => n.addEventListener("click", () => { S.selected = n.dataset.room; render(); document.getElementById("roomEditor").scrollIntoView({behavior:"smooth", block:"start"}); }));
 }
 
 /* ================= chips widget ================= */
 function chipPicker(options, chosen, onChange, placeholder){
-  const wrap = el("div");
-  const chips = el("div", {class:"chips"});
-  const all = options.concat(chosen.filter(c => !options.includes(c)));
-  all.forEach(o => {
+  const wrap = el("div"), chips = el("div", {class:"chips"});
+  options.concat(chosen.filter(c => !options.includes(c))).forEach(o => {
     const on = chosen.includes(o);
     chips.append(el("button", {class:"chip" + (options.includes(o) ? "" : " own"), type:"button", "aria-pressed": on ? "true" : "false", text:o,
-      onclick:() => { const next = on ? chosen.filter(c => c !== o) : chosen.concat([o]); onChange(next); }}));
+      onclick:() => onChange(on ? chosen.filter(c => c !== o) : chosen.concat([o]))}));
   });
   const inp = el("input", {placeholder: placeholder || "Or type your own", maxlength:"120"});
-  const add = () => { const v = inp.value.trim(); if (!v) return; if (!chosen.includes(v)) onChange(chosen.concat([v])); };
+  const add = () => { const v = inp.value.trim(); if (v && !chosen.includes(v)) onChange(chosen.concat([v])); };
   inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
   wrap.append(chips, el("div", {class:"ownrow"}, [inp, el("button", {class:"btn small", type:"button", text:"Add", onclick:add})]));
   return wrap;
 }
 
 /* ================= editor ================= */
+function renderPicker(){
+  const p = document.getElementById("picker");
+  p.querySelectorAll("button").forEach(b => b.remove());
+  Object.entries(PICTURES).forEach(([k, P]) => p.append(el("button", {class:"btn small", type:"button", "aria-pressed": k === KIND ? "true" : "false", text:`${P.emoji} ${P.label}`, onclick:() => switchTo(k)})));
+}
+function renderText(){
+  const unit = A.unit, Lv = A.level;
+  document.getElementById("intro").textContent = A.intro;
+  document.getElementById("saveBtn").textContent = `Download my ${A.thing}`;
+  document.getElementById("openLabel").textContent = `Open a saved ${A.thing}`;
+  document.getElementById("levelsTitle").textContent = A.levels;
+  document.getElementById("levelHint").textContent = A.levelHint;
+  document.getElementById("addLevelTitle").textContent = `Add a ${Lv.toLowerCase()}`;
+  document.getElementById("floorOwn").placeholder = `Or type your own ${Lv.toLowerCase()} name`;
+  document.getElementById("rulesTitle").textContent = A.rulesTitle;
+  document.getElementById("rulesHint").textContent = A.rulesHint;
+  document.getElementById("hotelName").setAttribute("aria-label", `Name of your ${A.thing}`);
+  document.title = S.name;
+}
 function renderFloors(){
-  const box = document.getElementById("floors"); box.innerHTML = "";
+  const box = document.getElementById("floors"), Lv = A.level, unit = A.unit; box.innerHTML = "";
   S.floors.forEach((fl, i) => {
-    const name = el("input", {value: fl.name, "aria-label":`Name of floor ${i+1}`, maxlength:"50"});
+    const name = el("input", {value: fl.name, "aria-label":`Name of ${Lv.toLowerCase()} ${i+1}`, maxlength:"50"});
     name.addEventListener("change", () => { fl.name = name.value.trim() || fl.name; render(); });
     const head = el("div", {class:"floorhead"}, [
-      el("span", {class:"num", text:`Floor ${i+1}`}), name,
-      el("button", {class:"btn small ghost", type:"button", text:"Down", title:"Move closer to the lobby", onclick:() => { if (i>0){ [S.floors[i-1], S.floors[i]] = [S.floors[i], S.floors[i-1]]; render(); } }}),
-      el("button", {class:"btn small ghost", type:"button", text:"Up", title:"Move further from the lobby", onclick:() => { if (i<S.floors.length-1){ [S.floors[i+1], S.floors[i]] = [S.floors[i], S.floors[i+1]]; render(); } }}),
-      el("button", {class:"btn small ghost", type:"button", text:"Remove", onclick:() => { if (!fl.rooms.length || confirm(`Remove "${fl.name}" and its ${fl.rooms.length} room(s)?`)){ S.floors.splice(i,1); render(); } }})
+      el("span", {class:"num", text:`${Lv} ${i+1}`}), name,
+      el("button", {class:"btn small ghost", type:"button", text:"Closer", title:"Move closer to you", onclick:() => { if (i>0){ [S.floors[i-1], S.floors[i]] = [S.floors[i], S.floors[i-1]]; render(); } }}),
+      el("button", {class:"btn small ghost", type:"button", text:"Further", title:"Move further from you", onclick:() => { if (i<S.floors.length-1){ [S.floors[i+1], S.floors[i]] = [S.floors[i], S.floors[i+1]]; render(); } }}),
+      el("button", {class:"btn small ghost", type:"button", text:"Remove", onclick:() => { if (!fl.rooms.length || confirm(`Remove "${fl.name}" and its ${fl.rooms.length} ${unit}(s)?`)){ S.floors.splice(i,1); render(); } }})
     ]);
     const rooms = el("div", {class:"rooms"});
     fl.rooms.forEach(r => rooms.append(el("button", {class:"room" + (S.selected === r.id ? " sel" : ""), type:"button", text:r.name, onclick:() => { S.selected = r.id; render(); }})));
     const ri = el("input", {placeholder:"Add a person (first name or nickname)", maxlength:"30"});
     const addRoom = () => { const v = ri.value.trim(); if (!v) return; const r = {id:uid(), name:v, answers:{}, test:[]}; fl.rooms.push(r); S.selected = r.id; render(); };
     ri.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); addRoom(); } });
-    box.append(el("div", {class:"floor"}, [head, rooms, el("div", {class:"ownrow"}, [ri, el("button", {class:"btn small", type:"button", text:"Add room", onclick:addRoom})])]));
+    box.append(el("div", {class:"floor"}, [head, rooms, el("div", {class:"ownrow"}, [ri, el("button", {class:"btn small", type:"button", text:`Add ${unit}`, onclick:addRoom})])]));
   });
-  if (!S.floors.length) box.append(el("p", {class:"empty", text:"No floors yet. Add one below."}));
+  if (!S.floors.length) box.append(el("p", {class:"empty", text:`No ${A.levels.toLowerCase()} yet. Add one below.`}));
   const ideas = document.getElementById("floorIdeas"); ideas.innerHTML = "";
-  FLOOR_IDEAS.concat((S.extraOpts && S.extraOpts.floors) || []).forEach(f => ideas.append(el("button", {class:"chip", type:"button", text:"+ " + f, onclick:() => { S.floors.push({id:uid(), name:f, rooms:[]}); render(); }})));
+  LEVEL_IDEAS.concat((S.extraOpts && S.extraOpts.floors) || []).forEach(f => ideas.append(el("button", {class:"chip", type:"button", text:"+ " + f, onclick:() => { S.floors.push({id:uid(), name:f, rooms:[]}); render(); }})));
 }
 
 function renderRoom(){
-  const box = document.getElementById("roomEditor"); box.innerHTML = "";
+  const box = document.getElementById("roomEditor"), Unit = cap(A.unit); box.innerHTML = "";
   const found = S.selected && findRoom(S.selected);
-  if (!found){ box.append(el("h2", {text:"Rooms"}), el("p", {class:"empty", text:"Add a person to a floor, or tap a room, to fill in their room."})); return; }
+  if (!found){ box.append(el("h2", {text:`${Unit}s`}), el("p", {class:"empty", text:`Add a person to a ${A.level.toLowerCase()}, or tap a ${A.unit}, to fill it in.`})); return; }
   const {fl, r} = found;
   r.answers = r.answers || {}; r.test = r.test || [];
-  const nm = el("input", {value:r.name, "aria-label":"Room name", maxlength:"30"});
+  const nm = el("input", {value:r.name, "aria-label":`${Unit} name`, maxlength:"30"});
   nm.addEventListener("change", () => { r.name = nm.value.trim() || r.name; render(); });
-  const mv = el("select", {"aria-label":"Move to floor"});
-  S.floors.forEach((f,i) => { const o = el("option", {value:f.id, text:`Floor ${i+1}: ${f.name}`}); if (f.id === fl.id) o.selected = true; mv.append(o); });
+  const mv = el("select", {"aria-label":`Move to another ${A.level.toLowerCase()}`});
+  S.floors.forEach((f,i) => { const o = el("option", {value:f.id, text:`${A.level} ${i+1}: ${f.name}`}); if (f.id === fl.id) o.selected = true; mv.append(o); });
   mv.addEventListener("change", () => { const to = S.floors.find(f => f.id === mv.value); fl.rooms = fl.rooms.filter(x => x.id !== r.id); to.rooms.push(r); render(); });
-  box.append(el("div", {class:"top"}, [el("span", {text:"Room:"}), nm, mv,
-    el("button", {class:"btn small ghost", type:"button", text:"Remove room", onclick:() => { if (confirm(`Remove ${r.name}'s room?`)){ fl.rooms = fl.rooms.filter(x => x.id !== r.id); S.selected = null; render(); } }})]));
+  box.append(el("div", {class:"top"}, [el("span", {text:`${Unit}:`}), nm, mv,
+    el("button", {class:"btn small ghost", type:"button", text:`Remove ${A.unit}`, onclick:() => { if (confirm(`Remove ${r.name}'s ${A.unit}?`)){ fl.rooms = fl.rooms.filter(x => x.id !== r.id); S.selected = null; render(); } }})]));
   box.append(el("p", {class:"hint", text:"Pick as many as fit, or type your own. Use a first name or nickname only."}));
   allFields().forEach(f => {
-    const chosen = r.answers[f.key] || [];
     box.append(el("div", {class:"field"}, [
       el("h3", {text: labelOf(f)}), el("p", {class:"hint", text: f.q || ""}),
-      chipPicker(optsOf(f), chosen, next => { r.answers[f.key] = next; render(); })
+      chipPicker(optsOf(f), r.answers[f.key] || [], next => { r.answers[f.key] = next; render(); })
     ]));
   });
-  const test = el("div", {class:"field test"}, [el("h3", {text:"The Concierge Test"}), el("p", {class:"hint", text:"Look at this room as a whole. Tick each one that is true."})]);
-  TEST_QS.forEach((q,i) => {
+  const test = el("div", {class:"field test"}, [el("h3", {text:A.testTitle}), el("p", {class:"hint", text:`Look at this ${A.unit} as a whole. Tick each one that is true.`})]);
+  A.test.forEach((q,i) => {
     const cb = el("input", {type:"checkbox"}); cb.checked = !!r.test[i];
     cb.addEventListener("change", () => { r.test[i] = cb.checked; render(); });
     test.append(el("label", {}, [cb, el("span", {text:q})]));
   });
-  const n = TEST_QS.filter((_,i) => r.test[i]).length;
-  test.append(el("p", {}, [el("span", {class:"score", text:`${n} of 4`}), document.createTextNode(n === 4 ? " This room feels like love: safe and free." : " If one is not true yet, what would you change in this room?")]));
+  const n = A.test.filter((_,i) => r.test[i]).length;
+  test.append(el("p", {}, [el("span", {class:"score", text:`${n} of ${A.test.length}`}),
+    document.createTextNode(n === A.test.length ? ` This ${A.unit} feels like love: safe and free.` : ` If one is not true yet, what would you change in this ${A.unit}?`)]));
   box.append(test);
 }
 
 function renderLobby(){
   const box = document.getElementById("lobby"); box.innerHTML = "";
-  box.append(chipPicker(LOBBY_OPTS.concat((S.extraOpts && S.extraOpts.lobby) || []), S.lobby, next => { S.lobby = next; render(); }, "Or type your own rule"));
+  box.append(chipPicker(A.rules.concat((S.extraOpts && S.extraOpts.lobby) || []), S.lobby, next => { S.lobby = next; render(); }, "Or type your own rule"));
 }
 
 function renderPrint(){
   const out = document.getElementById("printOut"); out.innerHTML = "";
-  out.append(el("h2", {text:"Lobby rules"}), el("p", {text: S.lobby.length ? S.lobby.join(" · ") : "None yet"}));
+  out.append(el("h2", {text:A.rulesTitle}), el("p", {text: S.lobby.length ? S.lobby.join(" · ") : "None yet"}));
   S.floors.forEach((fl,i) => {
-    const d = el("div", {class:"pfloor"}, [el("h2", {text:`Floor ${i+1}: ${fl.name}`})]);
-    if (!fl.rooms.length) d.append(el("p", {class:"empty", text:"No rooms yet"}));
+    const d = el("div", {class:"pfloor"}, [el("h2", {text:`${A.level} ${i+1}: ${fl.name}`})]);
+    if (!fl.rooms.length) d.append(el("p", {class:"empty", text:`No ${A.unit}s yet`}));
     fl.rooms.forEach(r => {
       const pr = el("div", {class:"proom"}, [el("h3", {text:r.name})]);
       allFields().forEach(f => { const a = (r.answers || {})[f.key] || []; if (a.length) pr.append(el("p", {}, [el("strong", {text: labelOf(f) + ": "}), document.createTextNode(a.join("; "))])); });
-      pr.append(el("p", {}, [el("strong", {text:"Concierge Test: "}), document.createTextNode(`${TEST_QS.filter((_,k) => (r.test||[])[k]).length} of 4`)]));
+      pr.append(el("p", {}, [el("strong", {text:A.testTitle + ": "}), document.createTextNode(`${A.test.filter((_,k) => (r.test||[])[k]).length} of ${A.test.length}`)]));
       d.append(pr);
     });
     out.append(d);
@@ -382,47 +571,54 @@ function renderPrint(){
 function render(){
   applyTheme();
   document.getElementById("hotelName").value = S.name;
-  drawHotel(); renderFloors(); renderRoom(); renderLobby(); renderPrint(); save();
+  renderPicker(); renderText(); drawPicture(); renderFloors(); renderRoom(); renderLobby(); renderPrint(); save();
 }
 
 /* ================= toolbar ================= */
-document.getElementById("hotelName").addEventListener("change", e => { S.name = e.target.value.trim() || "My Heart Hotel"; render(); });
+document.getElementById("hotelName").addEventListener("change", e => { S.name = e.target.value.trim() || A.defaultName; render(); });
 document.getElementById("floorOwnAdd").addEventListener("click", () => { const i = document.getElementById("floorOwn"); const v = i.value.trim(); if (v){ S.floors.push({id:uid(), name:v, rooms:[]}); i.value = ""; render(); } });
 document.getElementById("floorOwn").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("floorOwnAdd").click(); });
 document.getElementById("printBtn").addEventListener("click", () => window.print());
 document.getElementById("saveBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(S, null, 2)], {type:"application/json"});
-  const a = el("a", {href: URL.createObjectURL(blob), download: (S.name || "heart-hotel").replace(/[^\w -]/g,"").trim() + ".json"}); a.click(); URL.revokeObjectURL(a.href);
+  const a = el("a", {href: URL.createObjectURL(blob), download: ((S.name || "heart").replace(/[^\w -]/g,"").trim() || "heart") + ".json"}); a.click(); URL.revokeObjectURL(a.href);
 });
 document.getElementById("openFile").addEventListener("change", e => {
   const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { try { const d = JSON.parse(t); if (!Array.isArray(d.floors)) throw 0; S = Object.assign(fresh(), d); render(); } catch(err){ alert("That file is not a saved Heart Hotel."); } });
+  f.text().then(t => { try {
+    const d = JSON.parse(t); if (!Array.isArray(d.floors)) throw 0;
+    const kind = d.kind in PICTURES ? d.kind : "hotel";
+    save(); KIND = kind; A = PICTURES[kind]; S = Object.assign(fresh(kind), d, {kind});
+    history.replaceState(null, "", "#" + kind); chatLog.innerHTML = ""; greet(); renderChatIdeas(); render();
+  } catch(err){ alert("That file is not a saved Heart Hotel, Boat or Flight."); } });
+  e.target.value = "";
 });
-document.getElementById("resetBtn").addEventListener("click", () => { if (confirm("Start a new, empty hotel? Your current hotel on this device will be cleared.")){ S = fresh(); render(); } });
+document.getElementById("resetBtn").addEventListener("click", () => { if (confirm(`Start a new, empty ${A.thing}? Your current ${A.thing} on this device will be cleared.`)){ S = fresh(KIND); render(); } });
 
 /* ================= make it yours (chat) ================= */
 const chatBox = document.getElementById("chat"), chatLog = document.getElementById("chatLog");
 document.getElementById("chatBtn").addEventListener("click", () => { const open = !chatBox.classList.contains("open"); chatBox.classList.toggle("open", open); document.getElementById("chatBtn").setAttribute("aria-expanded", open); if (open) document.getElementById("chatIn").focus(); });
 document.getElementById("chatClose").addEventListener("click", () => { chatBox.classList.remove("open"); document.getElementById("chatBtn").setAttribute("aria-expanded", "false"); });
 document.getElementById("chatNote").textContent = CHAT_URL
-  ? "Tell the helper what to change: the look, new choices, or a new question. The helper is an AI model. It only sees what you type here, never your rooms. Please don't type people's names here."
+  ? "Tell the helper what to change: the look, new choices, or a new question. The helper is an AI model. It only sees what you type here, never your people or answers. Please don't type people's names here."
   : "Tell me what to change: the look, new choices, or a new question. Please don't type people's names here.";
-["Make it a beach hotel","Add \"I bring snacks\" to room service","Add a question: what they taught me","Make it look like a night sky"].forEach(t =>
-  document.getElementById("chatIdeas").append(el("button", {class:"btn small ghost", type:"button", text:t, onclick:() => { document.getElementById("chatIn").value = t; document.getElementById("chatForm").requestSubmit(); }})));
+function renderChatIdeas(){
+  const box = document.getElementById("chatIdeas"); box.innerHTML = "";
+  A.ideas.forEach(t => box.append(el("button", {class:"btn small ghost", type:"button", text:t, onclick:() => { document.getElementById("chatIn").value = t; document.getElementById("chatForm").requestSubmit(); }})));
+}
 function say(who, text){ chatLog.append(el("div", {class:"msg " + who, text})); chatLog.scrollTop = chatLog.scrollHeight; }
-say("bot", "Hi! I can change how your hotel looks, add your own choices to any question, or add a new question to every room. What would you like?");
+function greet(){ say("bot", `Hi! I can change how your ${A.thing} looks, add your own choices to any question, or add a new question to every ${A.unit}. What would you like?`); }
 
 function fieldKeyFrom(text){
   const t = text.toLowerCase();
-  if (/lobby|rule/.test(t)) return "lobby";
-  if (/floor/.test(t)) return "floors";
-  if (/door/.test(t)) return "door";
-  if (/carry|bag/.test(t)) return "carry";
-  if (/advice|suggest/.test(t)) return "advice";
-  if (/boundar/.test(t)) return "boundary";
-  if (/room service|service|care/.test(t)) return "service";
-  if (/desk|call|ring/.test(t)) return "desk";
-  for (const f of S.customFields) if (t.includes(f.label.toLowerCase())) return f.key;
+  if (/\brules?\b/.test(t)) return "lobby";
+  if (/\b(floors?|decks?|rows?|levels?)\b/.test(t)) return "floors";
+  const STOP = new Set(["the","they","them","this","that","with","your","help","never","force","offer","ahead","room","what","when","calls","front","check","before","steers","who's"]);
+  for (const f of allFields()){
+    if (f.alias && f.alias.test(t)) return f.key;
+    const words = (f.key + " " + labelOf(f)).toLowerCase().split(/[^a-z']+/).filter(w => w.length > 3 && !STOP.has(w));
+    if (words.some(w => t.includes(w))) return f.key;
+  }
   return null;
 }
 
@@ -462,17 +658,18 @@ function localHelper(text){
   const t = text.toLowerCase();
   let m;
   if (!/^\s*add\b/i.test(text)){
-    const words = {night:/\b(night|dark|stars?|moon)\b/, beach:/\b(beach|ocean|sea|summer)\b/, garden:/\b(garden|flowers?|spring)\b/, candy:/\b(candy|sweet|pink|purple)\b/,
-      snow:/\b(snow|winter|ice)\b/, forest:/\b(forest|trees?|woods?)\b/, sunset:/\b(sunset|orange)\b/, rose:/\b(rose|reset|original|default)\b/};
-    for (const [name, re] of Object.entries(words)) if (re.test(t)) return {reply:`Done. Your hotel has the ${name} look now.`, theme:THEMES[name]};
+    if (/\b(reset|original|default)\b/.test(t)) return {reply:`Done. Your ${A.thing} has its first look back.`, theme:THEMES[A.theme]};
+    const words = {night:/\b(night|dark|stars?|moon)\b/, sunset:/\b(sunset|orange)\b/, beach:/\b(beach|summer|sand)\b/, sea:/\b(sea|ocean|sailor)\b/, sky:/\b(sky|clouds?|blue)\b/,
+      garden:/\b(garden|flowers?|spring)\b/, candy:/\b(candy|sweet|pink|purple)\b/, snow:/\b(snow|winter|ice)\b/, forest:/\b(forest|trees?|woods?)\b/, rose:/\b(rose|roses)\b/};
+    for (const [name, re] of Object.entries(words)) if (re.test(t)) return {reply:`Done. Your ${A.thing} has the ${name} look now.`, theme:THEMES[name]};
   }
-  m = text.match(/(?:call|name|rename)\s+(?:my|the)?\s*hotel\s+(?:to\s+)?["“]?(.+?)["”]?\s*$/i);
-  if (m) return {reply:`Your hotel is now called ${m[1]}.`, hotel_name:m[1]};
+  m = text.match(/(?:call|name|rename)\s+(?:my|the)?\s*(?:hotel|boat|ship|plane|airplane|flight)\s+(?:to\s+)?["“]?(.+?)["”]?\s*$/i);
+  if (m) return {reply:`Your ${A.thing} is now called ${m[1]}.`, hotel_name:m[1]};
   m = text.match(/add\s+(?:a|an)?\s*(?:new\s+)?question[:\s]+["“]?(.+?)["”]?\s*$/i);
-  if (m){ const lab = m[1].replace(/\?$/,""); return {reply:`I added "${lab}" to every room. Type your own answer in each room.`, add_fields:[{label: lab.charAt(0).toUpperCase() + lab.slice(1), question:"", options:[]}]}; }
+  if (m){ const lab = m[1].replace(/\?$/,""); return {reply:`I added "${lab}" to every ${A.unit}. Type your own answer in each ${A.unit}.`, add_fields:[{label: cap(lab), question:"", options:[]}]}; }
   m = text.match(/add\s+["“](.+?)["”]\s+(?:to|in|under)\s+(.+)$/i) || text.match(/add\s+(.+?)\s+(?:to|in|under)\s+(?:the\s+)?(.+)$/i);
   if (m){ const key = fieldKeyFrom(m[2]); if (key) return {reply:`Added "${m[1]}" as a new choice.`, add_options:[{field:key, text:m[1]}]}; }
-  return {reply:"I can change the look (try: beach, forest, night, candy, garden, snow, sunset), rename your hotel, add your own choice (try: add \"I bring snacks\" to room service), or add a new question to every room (try: add a question: what they taught me)."};
+  return {reply:`I can change the look (try: beach, sea, sky, forest, night, candy, garden, snow, sunset), rename your ${A.thing}, add your own choice (try: ${A.ideas[1].toLowerCase()}), or add a new question to every ${A.unit} (try: ${A.ideas[2].toLowerCase()}).`};
 }
 
 document.getElementById("chatForm").addEventListener("submit", async e => {
@@ -484,10 +681,10 @@ document.getElementById("chatForm").addEventListener("submit", async e => {
     say("bot", "Working on it...");
     const waiting = chatLog.lastChild;
     try {
-      // Only the request and the names of the questions are sent. Rooms, people and answers stay on this device.
+      // Only the request, the picture and the names of the questions are sent. People and answers stay on this device.
       const res = await fetch(CHAT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({
-        request: text,
-        fields: allFields().map(f => ({key:f.key, label:labelOf(f)})).concat([{key:"lobby", label:"Lobby rules"},{key:"floors", label:"Floor names"}]),
+        request: text, picture: A.label,
+        fields: allFields().map(f => ({key:f.key, label:labelOf(f)})).concat([{key:"lobby", label:A.rulesTitle},{key:"floors", label:`${A.level} names`}]),
         theme: S.theme, hotel_name: S.name
       })});
       if (!res.ok) throw new Error(res.status);
@@ -499,7 +696,8 @@ document.getElementById("chatForm").addEventListener("submit", async e => {
   say("bot", ops.reply || "Done.");
 });
 
-render();
+window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (k in PICTURES) switchTo(k); });
+greet(); renderChatIdeas(); render();
 </script>
 </body>
 </html>

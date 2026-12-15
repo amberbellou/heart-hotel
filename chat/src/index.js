@@ -40,7 +40,7 @@ export function buildMessages(body){
     .map(f => `- ${f.key}: ${f.label.slice(0, 60)}`).join("\n");
   const theme = body.theme && typeof body.theme === "object" ? JSON.stringify(body.theme).slice(0, 600) : "{}";
   return [{ role: "user", content:
-    `Field keys you may use:\n${fields}\n\nCurrent theme: ${theme}\n\nTeacher's request: ${scrub(body.request)}` }];
+    `Picture: ${String(body.picture || "Hotel").slice(0, 20)}\n\nField keys you may use:\n${fields}\n\nCurrent theme: ${theme}\n\nTeacher's request: ${scrub(body.request)}` }];
 }
 
 export function makeHandler(createMessage){

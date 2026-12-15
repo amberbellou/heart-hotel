@@ -1,6 +1,6 @@
 # Heart Hotel
 
-A page where teachers build their own Heart Hotel from the "Love Is a Human Thing" training. The teacher is the concierge. Each floor is a level of closeness and each room is a person. Every question has 10 starter choices and a box to type your own. The "Make it yours" chat changes the look, adds choices or adds new questions.
+A page where teachers build their own Heart Hotel, Heart Boat or Heart Flight from the "Love Is a Human Thing" training. Each level (floor, deck or row) is a kind of closeness and each room, cabin or seat is a person. Link straight to one picture with #hotel, #boat or #plane. Every question has 10 starter choices and a box to type your own. The "Make it yours" chat changes the look, adds choices or adds new questions.
 
 - `docs/index.html`: the whole page. Hotels are saved only in the visitor's own browser, and can be downloaded, opened again or printed.
 - `chat/`: the "Make it yours" helper, a Cloudflare Worker that calls the Claude API. It stores nothing and only receives the request, the question names and the colours, never rooms or people. Until `CHAT_URL` in `docs/index.html` is set, the page uses a built-in helper that handles the common requests (looks, renaming, adding a choice or a question).
