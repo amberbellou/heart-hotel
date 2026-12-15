@@ -10,72 +10,91 @@
   --card:#ffffff; --line:#EAD9DA;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Avenir Next','Segoe UI','Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.45}
+:root{--hand:'Noteworthy','Segoe Print','Bradley Hand','Chalkboard SE','Comic Neue',cursive}
+body{margin:0;background:var(--card);color:var(--ink);font-family:'Gill Sans','Gill Sans MT','Trebuchet MS',Verdana,sans-serif;font-size:17px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
-input,select{color:#4B3A2E;background:#fff}
-header h1 input{color:var(--ink)}
-header{padding:18px 24px 6px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px}
-header h1{margin:0;font-size:30px}
-header h1 input{font:inherit;font-weight:700;border:none;background:transparent;width:min(560px,80vw);border-bottom:2px dashed transparent}
-header h1 input:hover,header h1 input:focus{border-bottom-color:var(--accent);outline:none}
-header p{margin:0 0 6px;color:var(--soft)}
-.tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
-.btn{border:2px solid var(--accent);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600}
-.btn.solid{background:var(--accent);color:#fff}
-.btn.small{padding:3px 10px;font-size:14px}
-.btn.ghost{border-color:var(--line)}
-main{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(340px,1fr);gap:20px;padding:10px 24px 120px}
-@media (max-width:900px){main{grid-template-columns:1fr}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+input,select{color:var(--ink);background:transparent;border-radius:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{padding:22px 28px 4px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px}
+header h1{margin:0;font-size:38px;line-height:1.25;font-family:var(--hand)}
+header h1 input{font:inherit;font-weight:700;color:var(--ink);border:none;width:min(560px,86vw);height:1.65em;padding:0;border-bottom:2px solid transparent}
+header h1 input:hover,header h1 input:focus{border-bottom-color:var(--ink);outline:none}
+header p{margin:0 0 6px}
+.tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 18px}
+.btn{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:2px 5px 3px 6px;padding:5px 13px;cursor:pointer}
+.btn:hover{background:var(--window);color:#33291F}
+.btn.solid{background:var(--accent);border-color:var(--ink);color:var(--onaccent)}
+.btn.small{padding:2px 10px;font-size:15px}
+.btn.ghost,.tools .btn{border:none;padding:2px 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.btn.ghost:hover,.tools .btn:hover{background:none;color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(340px,1fr);gap:34px;padding:10px 28px 120px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card)}
+#editor .panel + .panel{border-top:3px solid var(--ink);padding-top:14px}
 #drawing{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
 @media (max-width:900px){#drawing{position:static;max-height:none}}
 #drawing svg{width:100%;height:auto;display:block}
-h2{font-size:20px;margin:4px 0 10px}
-h3{font-size:17px;margin:14px 0 6px}
-.hint{color:var(--soft);font-size:14px;margin:2px 0 8px}
-.floor{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
-.floorhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.floorhead .num{font-weight:700;color:var(--accent);min-width:58px}
-.floorhead input{flex:1;min-width:140px;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
-.rooms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.room{border:2px solid var(--line);background:var(--window);color:#4B3A2E;border-radius:10px;padding:4px 10px;cursor:pointer}
-.room.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1.5px solid var(--line);background:#fff;color:#4B3A2E;border-radius:999px;padding:4px 11px;cursor:pointer;font-size:15px;text-align:left}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-.chip.own{border-style:dashed}
-.ownrow{display:flex;gap:6px;margin-top:6px}
-.ownrow input{flex:1;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
-.field{margin:14px 0 4px;padding-top:10px;border-top:1px dashed var(--line)}
+#drawing svg text{font-family:var(--hand)}
+.art text{display:none}
+.words{pointer-events:none}
+.words :is(rect,circle,ellipse,path,line){display:none}
+.art :is(rect,circle,ellipse,path):not([stroke]):not(.sky){stroke:#33291F;stroke-width:1.4}
+.art.art.art g[stroke] *{stroke:inherit;stroke-width:inherit}
+h2{font-family:var(--hand);font-size:25px;line-height:1.3;margin:4px 0 8px}
+h3{font-size:18px;margin:14px 0 4px}
+.hint{color:var(--soft);font-size:15px;margin:2px 0 8px}
+.floor{border-top:1px solid var(--line);padding:12px 0;margin:0}
+.floorhead{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.floorhead .num{font-family:var(--hand);font-weight:700;color:var(--accent);min-width:58px}
+.floorhead input{flex:1;min-width:140px;border:none;border-bottom:1px solid var(--ink);padding:2px}
+.rooms{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
+.room{font-family:var(--hand);border:1.2px solid #33291F;background:var(--window);color:#33291F;border-radius:0;padding:2px 12px;cursor:pointer}
+.room.sel{background:#FFE9A6;box-shadow:2px 2px 0 #33291F}
+/* answers read like tick boxes on a worksheet */
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:2px 18px;align-items:start}
+.chip{border:none;background:none;color:var(--ink);padding:4px 0 4px 25px;cursor:pointer;text-align:left;position:relative;line-height:1.3}
+.chip::before{content:"";position:absolute;left:1px;top:7px;width:14px;height:14px;border:1.5px solid var(--ink);border-radius:1px 2px 1px 3px}
+.chip[aria-pressed="true"]::after{content:"";position:absolute;left:6px;top:0;width:7px;height:16px;border:solid var(--accent);border-width:0 3px 3px 0;border-radius:2px;transform:rotate(38deg) skewY(8deg)}
+.chip:hover{text-decoration:underline;text-underline-offset:3px}
+#floorIdeas,#partChips{display:flex;flex-wrap:wrap;gap:2px 18px}
+#floorIdeas .chip,#partChips .chip{padding:3px 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#floorIdeas .chip::before,#partChips .chip::before,#partChips .chip::after{display:none}
+#floorIdeas .chip:hover,#partChips .chip:hover,#partChips .chip[aria-pressed="true"]{color:var(--accent);text-decoration-thickness:2px}
+.ownrow{display:flex;gap:12px;margin-top:8px;align-items:flex-end}
+.ownrow input{flex:1;min-width:0;border:none;border-bottom:1px solid var(--ink);padding:4px 2px}
+::placeholder{color:var(--soft);opacity:1}
+.field{margin:16px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
 .field:first-of-type{border-top:none}
-.test label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
+.test label{display:flex;gap:9px;align-items:flex-start;margin:5px 0}
+.test input{accent-color:var(--accent);width:16px;height:16px;margin:4px 0 0;flex:none}
 .score{font-weight:700;color:var(--accent)}
-#roomEditor .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#roomEditor .top input{font-size:20px;font-weight:700;border:none;border-bottom:2px dashed var(--line);padding:2px 4px;min-width:120px;flex:1}
-select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff}
-.empty{color:var(--soft);font-style:italic}
-.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 4px}
-.pick span{color:var(--soft);font-size:14px;margin-right:2px}
-.pick button[aria-pressed="true"]{background:var(--accent);color:#fff}
+#roomEditor .top{display:flex;gap:8px 12px;align-items:baseline;flex-wrap:wrap}
+#roomEditor .top input{font-family:var(--hand);font-size:24px;font-weight:700;border:none;border-bottom:1px solid var(--ink);padding:0 4px;min-width:120px;flex:1}
+select{border:1px solid var(--ink);padding:4px 6px;background:var(--card);max-width:100%}
+.empty{color:var(--soft)}
+.pick{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 4px}
+.pick .btn{border:none;padding:0 1px;font-size:17px;border-radius:0}
+.pick .btn:hover{background:none;color:var(--accent)}
+.pick button[aria-pressed="true"]{font-weight:700;border-bottom:3px solid var(--accent)}
 /* picture parts */
 .svgpart{cursor:pointer}
-.svgpart:hover .plabel{stroke-width:3}
-.partcard{position:sticky;bottom:0;z-index:2;background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:10px 14px;margin-top:8px;box-shadow:0 -4px 14px rgba(0,0,0,.10)}
-.partcard h3{margin:0;flex:1}
+.svgpart:hover .plabel{stroke-width:2.4}
+.partcard{position:sticky;bottom:0;z-index:2;background:var(--card);border:1.5px solid var(--ink);padding:10px 14px;margin-top:8px}
+.partcard h3{margin:0;flex:1;font-family:var(--hand);font-size:21px}
 .partcard p{margin:4px 0}
 .partcard .row{display:flex;align-items:center;gap:8px}
 .partcard .btn{margin-top:6px}
 @media (max-width:900px){#drawing{overflow:visible}.partcard{bottom:72px}}
 /* chat */
-#chatBtn{position:fixed;right:20px;bottom:20px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.12)}
-#chat{position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 40px));max-height:70vh;display:none;flex-direction:column;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#chatBtn{position:fixed;right:20px;bottom:20px;z-index:5}
+#chat{position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 40px));max-height:70vh;display:none;flex-direction:column;z-index:6;border:1.5px solid var(--ink);padding:12px 16px}
 #chat.open{display:flex}
 #chatLog{overflow:auto;flex:1;min-height:120px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
-.msg{padding:7px 11px;border-radius:14px;max-width:88%;white-space:pre-wrap}
-.msg.me{align-self:flex-end;background:var(--accent);color:#fff}
-.msg.bot{align-self:flex-start;background:var(--wall)}
+.msg{padding:6px 10px;max-width:88%;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--accent);color:var(--onaccent)}
+.msg.bot{align-self:flex-start;border:1px solid var(--line)}
 #chatForm{display:flex;gap:6px}
-#chatForm input{flex:1;border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+#chatForm input{flex:1;min-width:0;border:none;border-bottom:1px solid var(--ink);padding:5px 2px}
 .ideas{display:flex;flex-wrap:wrap;gap:5px}
 .ideas button{font-size:13px}
 .note{font-size:13px;color:var(--soft)}
@@ -153,9 +172,9 @@ const LEVEL_IDEAS = ["Myself (self-love)","Family I live with","My partner","Ext
 const CREW = ["My principal or school leader","My colleagues","The school counselor","Other teachers","Their family","My own family and friends","Their friends","A coach or mentor","The school nurse","Community or faith leaders"];
 
 const THEMES = {
-  rose:{bg:"#FDF1F2",wall:"#F7D9DC",roof:"#E8566C",accent:"#E8566C",window:"#FFF8EC",decor:["💗","🌷"]},
-  sea:{bg:"#E8F4F8",wall:"#FFF8EC",roof:"#1F5F8B",accent:"#E8566C",window:"#FFFFFF",decor:["🐬","☀️","🐚"]},
-  sky:{bg:"#EAF3FC",wall:"#FFFFFF",roof:"#3A6EA5",accent:"#3A6EA5",window:"#FFF8EC",decor:["☁️","🌈","☁️"]},
+  rose:{bg:"#D9E4E2",wall:"#E8B9A6",roof:"#9E3B32",accent:"#9E3B32",window:"#FBF3DC",decor:["💗","🌷"]},
+  sea:{bg:"#D6E4E1",wall:"#F1E2BF",roof:"#24506B",accent:"#B0472E",window:"#FFFDF4",decor:["🕊️","☀️","🕊️"]},
+  sky:{bg:"#D8E5EC",wall:"#F8F3E6",roof:"#3C6280",accent:"#AD4E2C",window:"#FBF0D2",decor:["☁️","🌈","☁️"]},
   beach:{bg:"#EAF7FB",wall:"#F6E7C8",roof:"#2E9CCA",accent:"#E9825B",window:"#FFFFFF",decor:["🌴","🐚","☀️"]},
   forest:{bg:"#EEF5EC",wall:"#D9E8D2",roof:"#4F7A4A",accent:"#3E8E5E",window:"#FFF9E8",decor:["🌲","🍄","🦉"]},
   night:{bg:"#1F2340",wall:"#3B4170",roof:"#F2C14E",accent:"#F2C14E",window:"#FFE9A8",decor:["🌙","⭐","✨"],ink:"#F4F1FF",soft:"#C8C3E8",card:"#2A2F55",line:"#4B5185"},
@@ -287,9 +306,12 @@ function fresh(kind){
     extraOpts:{}, customFields:[], fieldLabels:{}, lobby:[], selected:null };
 }
 function load(kind){
-  try { const d = JSON.parse(localStorage.getItem(STORE[kind])); if (d && Array.isArray(d.floors)) return Object.assign(fresh(kind), d, {kind}); } catch(e){}
+  try { const d = JSON.parse(localStorage.getItem(STORE[kind])); if (d && Array.isArray(d.floors)) return repaint(Object.assign(fresh(kind), d, {kind})); } catch(e){}
   return fresh(kind);
 }
+/* people who kept the first colours get the repainted ones */
+const FIRST_LOOK = {"#FDF1F2#E8566C":"rose", "#E8F4F8#1F5F8B":"sea", "#EAF3FC#3A6EA5":"sky"};
+const repaint = d => { const k = d.theme && FIRST_LOOK[d.theme.bg + d.theme.roof]; if (k) d.theme = {...THEMES[k]}; return d; };
 let S = load(KIND);
 const save = () => { try { localStorage.setItem(STORE[KIND], JSON.stringify(S)); localStorage.setItem(KIND_STORE, KIND); } catch(e){} };
 
@@ -314,12 +336,13 @@ const el = (tag, attrs={}, kids=[]) => { const e = document.createElement(tag);
   for (const k of [].concat(kids)) if (k) e.append(k); return e; };
 const isHex = c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
 
+const onPaint = c => { const [r,g,b] = [1,3,5].map(i => parseInt(c.slice(i,i+2),16)); return r*.299 + g*.587 + b*.114 > 150 ? "#33291F" : "#FFFFFF"; };   // dark lettering on light paint
 function applyTheme(){
   const t = S.theme || THEMES[A.theme], r = document.documentElement.style;
   r.setProperty("--bg", t.bg); r.setProperty("--wall", t.wall); r.setProperty("--roof", t.roof);
-  r.setProperty("--accent", t.accent); r.setProperty("--window", t.window);
-  r.setProperty("--ink", t.ink || "#4B3A2E"); r.setProperty("--soft", t.soft || "#8A7466");
-  r.setProperty("--card", t.card || "#ffffff"); r.setProperty("--line", t.line || "#EAD9DA");
+  r.setProperty("--accent", t.accent); r.setProperty("--onaccent", onPaint(t.accent)); r.setProperty("--window", t.window);
+  r.setProperty("--ink", t.ink || "#33291F"); r.setProperty("--soft", !t.soft || t.soft === "#8A7466" ? "#695A4C" : t.soft);
+  r.setProperty("--card", t.card || "#ffffff"); r.setProperty("--line", !t.line || t.line === "#EAD9DA" ? "#B9AC9C" : t.line);
 }
 
 /* status colour: the door on the hotel, the check score on the boat and plane */
@@ -358,9 +381,9 @@ let PART = null;
 const partOf = key => A.fields.find(f => f.key === key && f.means);
 function part(key, art, cx, y){
   const f = partOf(key), t = S.theme, on = PART === key, lab = labelOf(f);
-  const w = Math.max(cut(lab,20).length*7.4, f.short.length*6.2) + 16;
+  const w = Math.max(cut(lab,20).length*7.6, f.short.length*6.4) + 14;
   return `<g class="svgpart" data-part="${key}" role="button" aria-label="${esc(lab)}: ${esc(f.short)}">${art}` +
-    `<rect class="plabel" x="${cx-w/2}" y="${y}" width="${w}" height="35" rx="9" fill="#FFFFFF" stroke="${on ? t.accent : t.roof}" stroke-width="${on ? 4 : 1.5}"/>` +
+    `<rect class="plabel" x="${cx-w/2}" y="${y}" width="${w}" height="35" fill="${on ? "#FFE9A6" : "#FFFDF6"}" stroke="#33291F" stroke-width="${on ? 2.6 : 1.1}"/>` +
     `<text x="${cx}" y="${y+15}" text-anchor="middle" font-size="13" font-weight="700" fill="#4B3A2E">${esc(cut(lab,20))}</text>` +
     `<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="11.5" fill="#6B574A">${esc(f.short)}</text></g>`;
 }
@@ -375,9 +398,35 @@ function person(x, y, o){
   return g;
 }
 function stormCloud(x, y){
-  return `<g><circle cx="${x-22}" cy="${y+4}" r="15" fill="#7F8CA3"/><circle cx="${x}" cy="${y-6}" r="20" fill="#7F8CA3"/><circle cx="${x+22}" cy="${y+4}" r="15" fill="#7F8CA3"/><rect x="${x-34}" y="${y+2}" width="68" height="17" rx="8" fill="#7F8CA3"/>` +
-    `<path d="M${x+3},${y+14} L${x-9},${y+34} L${x},${y+34} L${x-5},${y+50} L${x+12},${y+28} L${x+3},${y+28} Z" fill="#F2C14E" stroke="#B98A1E" stroke-width="1"/></g>`;
+  return `<path d="M${x-30},${y+19} Q${x-46},${y+15} ${x-40},${y+1} Q${x-36},${y-10} ${x-22},${y-8} Q${x-14},${y-28} ${x+5},${y-25} Q${x+20},${y-21} ${x+20},${y-8} Q${x+37},${y-11} ${x+39},${y+4} Q${x+40},${y+18} ${x+27},${y+19} Z" fill="#7C8794"/>` +
+    `<path d="M${x-20},${y+10} q8,5 17,1 M${x+10},${y-12} q9,2 9,10" fill="none" stroke="#4E5763" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M${x+5},${y+14} L${x-10},${y+35} L${x},${y+33} L${x-6},${y+52} L${x+13},${y+27} L${x+4},${y+29} Z" fill="#E0A92E"/>`;
 }
+/* small hand-drawn versions of the common decorations; any other one stays as typed */
+function doodle(d, x, y){
+  const k = d.replace(/\uFE0F/g, ""), ink = 'fill="none" stroke="#33291F" stroke-width="2" stroke-linecap="round"';
+  const D = {
+    "☁": `<path d="M-18,0 Q-26,-9 -14,-13 Q-9,-25 2,-19 Q13,-23 15,-12 Q25,-9 18,0 Z" fill="#FFFDF6"/>`,
+    "☀": `<circle cx="0" cy="-9" r="9" fill="#E0A92E"/><path d="M0,-24 v-5 M0,6 v5 M-15,-9 h-5 M15,-9 h5 M-11,-20 l-3,-4 M11,-20 l4,-3 M-11,2 l-4,3 M11,2 l3,4" ${ink}/>`,
+    "🕊": `<path d="M-20,-12 Q-10,-23 0,-9 Q9,-24 21,-14" ${ink}/><path d="M6,3 Q11,-3 16,3 Q21,-4 27,1" ${ink}/>`,
+    "💗": `<path d="M0,4 C-20,-9 -12,-25 0,-15 C13,-26 19,-8 0,4 Z" fill="#B8483C"/>`,
+    "🌷": `<path d="M0,10 V-8 M0,6 Q-10,4 -11,-4 M0,8 Q9,5 10,-2" ${ink}/><path d="M-9,-24 L-4,-18 L0,-26 L5,-18 L9,-24 Q11,-7 0,-7 Q-11,-7 -9,-24 Z" fill="#C9614F"/>`,
+    "🌈": `<g fill="none" stroke-width="4.5"><path d="M-20,2 A20,20 0 0 1 20,2" stroke="#B8483C"/><path d="M-15,2 A15,15 0 0 1 15,2" stroke="#E0A92E"/><path d="M-10,2 A10,10 0 0 1 10,2" stroke="#4E7F78"/></g>`,
+    "⭐": `<path d="M0,-24 L5,-13 L17,-12 L8,-4 L11,8 L0,1 L-11,8 L-8,-4 L-17,-12 L-5,-13 Z" fill="#E0A92E"/>`,
+    "🌙": `<path d="M6,-24 Q-14,-20 -11,-3 Q-7,12 10,7 Q-4,-5 6,-24 Z" fill="#E9C45C"/>`
+  };
+  return D[k] ? `<g transform="translate(${x} ${y})">${D[k]}</g>` : `<text x="${x}" y="${y}" text-anchor="middle" font-size="26">${esc(d)}</text>`;
+}
+/* shaky pen line, dry brush streaks and paper showing through the paint */
+const BRUSH = `<defs><filter id="brush" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="7" result="shake"/>
+  <feDisplacementMap in="SourceGraphic" in2="shake" scale="7" xChannelSelector="R" yChannelSelector="G" result="drawn"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.009 0.13" numOctaves="4" seed="3" result="s"/>
+  <feColorMatrix in="s" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  1.1 0 0 0 -.47" result="streaks"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="11" result="g"/>
+  <feColorMatrix in="g" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  0 2 0 0 -1.02" result="grain"/>
+  <feComposite in="streaks" in2="drawn" operator="atop" result="a"/><feComposite in="grain" in2="a" operator="atop"/>
+</filter></defs>`;
 function partCard(){
   const f = PART && partOf(PART), box = document.getElementById("partCard"); box.innerHTML = "";
   box.hidden = !f; if (!f) return;
@@ -399,11 +448,11 @@ function showPart(key){
 function drawHotel(){
   const t = S.theme, W = 600, FH = 104, LOB = 240, ROOF = 92;
   const floors = S.floors, H = ROOF + floors.length*FH + LOB + 20;
-  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
+  let g = `<rect class="sky" x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
   g += `<path d="M40,${ROOF} L${W/2},14 L${W-40},${ROOF} Z" fill="${t.roof}"/>`;
   g += `<rect x="${W/2-150}" y="${ROOF-46}" width="300" height="38" rx="10" fill="${t.window}" stroke="${t.roof}" stroke-width="3"/>`;
   g += `<text x="${W/2}" y="${ROOF-21}" text-anchor="middle" font-size="19" font-weight="700" fill="#4B3A2E">${esc(cut(S.name, 30))}</text>`;
-  (t.decor || []).slice(0,6).forEach((d,i,arr) => { const x = arr.length === 1 ? W/2 : 60 + i*((W-120)/(arr.length-1)); g += `<text x="${x}" y="${ROOF+4}" text-anchor="middle" font-size="24">${esc(d)}</text>`; });
+  (t.decor || []).slice(0,6).forEach((d,i) => { const k = i >> 1; g += doodle(d, i % 2 ? W-60-k*50 : 60+k*50, ROOF-22-k*20); });
   for (let i = floors.length-1; i >= 0; i--){
     const fl = floors[i], y = ROOF + (floors.length-1-i)*FH;
     g += `<rect x="40" y="${y}" width="${W-80}" height="${FH}" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/>`;
@@ -425,8 +474,8 @@ function drawHotel(){
   g += `<text x="52" y="${ly+20}" font-size="13" font-weight="700" fill="${t.roof}">Lobby</text>`;
   const fy = ly + LOB - 140;
   g += `<rect x="${W/2-34}" y="${fy+58}" width="68" height="82" rx="34" fill="${t.roof}"/><rect x="${W/2-28}" y="${fy+66}" width="56" height="74" rx="28" fill="${t.window}"/><line x1="${W/2}" y1="${fy+66}" x2="${W/2}" y2="${fy+140}" stroke="${t.roof}" stroke-width="3"/>`;
-  g += `<rect x="70" y="${fy+92}" width="130" height="40" rx="6" fill="${t.roof}"/><text x="135" y="${fy+117}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">CONCIERGE (YOU)</text>`;
-  g += `<circle cx="135" cy="${fy+66}" r="20" fill="#F3C9A8"/><circle cx="128" cy="${fy+63}" r="2.6" fill="#4B3A2E"/><circle cx="142" cy="${fy+63}" r="2.6" fill="#4B3A2E"/><path d="M128,${fy+72} Q135,${fy+78} 142,${fy+72}" stroke="#4B3A2E" stroke-width="2" fill="none"/>`;
+  g += person(135, fy+57, {body:"#2F4B57", hair:"#4B3A2E", skin:"#D39B6E", bun:true, scarf:"#E0A92E"});
+  g += `<rect x="70" y="${fy+92}" width="130" height="40" rx="6" fill="${t.roof}"/><text x="135" y="${fy+117}" text-anchor="middle" font-size="12" font-weight="700" fill="${onPaint(t.roof)}">CONCIERGE (YOU)</text>`;
   g += rulesSign(52, ly+30, 190);
   // the luggage cart, loaded with bags
   const kx = 460, ky = ly+184;
@@ -444,8 +493,8 @@ function waves(y, W, H, col, op){
 function drawBoat(){
   const t = S.theme, W = 600, FH = 100, SAIL = 200, BRIDGE = 118, TOP = SAIL + BRIDGE, HULL = 150, SEA = 110, decks = S.floors, n = decks.length;
   const hy = TOP + n*FH, H = hy + HULL + SEA;
-  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
-  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-36-(i>>1)*48 : 36+(i>>1)*48; g += `<text x="${x}" y="36" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  let g = `<rect class="sky" x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
+  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-36-(i>>1)*48 : 36+(i>>1)*48; g += doodle(d, x, `36`); });
   // mast, then the sail with the wind blowing into it
   const m = W/2;
   g += `<rect x="${m-4}" y="14" width="8" height="${SAIL-14}" fill="#7A5A3A"/>`;
@@ -475,13 +524,13 @@ function drawBoat(){
       g += `<g ${roomAttrs(r)}>`;
       if (sel) g += `<circle cx="${cx}" cy="${cy}" r="${r0+8}" fill="none" stroke="${t.accent}" stroke-width="3"/>`;
       g += `<circle cx="${cx}" cy="${cy}" r="${r0}" fill="${t.window}" stroke="${STATUS_COL[statusOf(r)]}" stroke-width="6"/>`;
-      g += `<circle cx="${cx-r0/3}" cy="${cy-r0/3}" r="${r0/4}" fill="#ffffff"/>`;
+      g += `<circle cx="${cx-r0/3}" cy="${cy-r0/3}" r="${r0/4}" fill="#ffffff" stroke="none"/>`;
       g += `<text x="${cx}" y="${y+91}" text-anchor="middle" font-size="13" font-weight="700" fill="${t.ink || "#4B3A2E"}">${esc(cut(r.name, Math.max(4, Math.floor(slot/8))))}</text></g>`;
     });
   }
   // hull, name and rules
   g += `<path d="M20,${hy} L${W-20},${hy} L${W-85},${hy+HULL} L85,${hy+HULL} Z" fill="${t.roof}"/>`;
-  g += `<text x="${W/2}" y="${hy+30}" text-anchor="middle" font-size="20" font-weight="700" fill="#ffffff">${esc(cut(S.name, 36))}</text>`;
+  g += `<text x="${W/2}" y="${hy+30}" text-anchor="middle" font-size="20" font-weight="700" fill="${onPaint(t.roof)}">${esc(cut(S.name, 36))}</text>`;
   // the sea, with the anchor down at the bow and the safety raft at the stern
   g += waves(hy+HULL-34, W, H, "#5BA7D1", .6);
   g += rulesSign(W/2-150, hy+42, 300);
@@ -501,8 +550,8 @@ function drawPlane(){
   const most = Math.max(4, ...rows.map(r => r.rooms.length)), FW = Math.min(500, most*66 + 40), W = Math.max(600, FW + 290), cx = W/2, fx = cx - FW/2;
   const seats = NOSE + GAL, bodyEnd = seats + n*RH, signY = bodyEnd + TAIL + 16, H = signY + Math.max(124, 24 + Math.min(4, S.lobby.length)*17 + 30);
   const wy = NOSE + (GAL + n*RH)*0.25;
-  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
-  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-46 : 46, y0 = wy+165, y = y0 + (i>>1)*Math.min(90, (signY-24-y0)/2); g += `<text x="${x}" y="${y}" text-anchor="middle" font-size="26">${esc(d)}</text>`; });
+  let g = `<rect class="sky" x="0" y="0" width="${W}" height="${H}" fill="${t.bg}"/>`;
+  (t.decor || []).slice(0,6).forEach((d,i) => { const x = i % 2 ? W-46 : 46, y0 = wy+165, y = y0 + (i>>1)*Math.min(90, (signY-24-y0)/2); g += doodle(d, x, `${y}`); });
   // the airport: what happens before you board
   g += `<rect x="14" y="10" width="${W-28}" height="${AIR-18}" rx="14" fill="${t.wall}" stroke="${t.roof}" stroke-width="2"/><text x="${W/2}" y="29" text-anchor="middle" font-size="13" font-weight="700" fill="${t.roof}">BEFORE YOU BOARD</text>`;
   g += shift(cx-300, part("passport", `<rect x="88" y="36" width="42" height="54" rx="5" fill="#7A2E3A"/><circle cx="109" cy="57" r="11" fill="none" stroke="#F2C14E" stroke-width="2"/><path d="M98,57 H120 M109,46 Q100,57 109,68 M109,46 Q118,57 109,68" fill="none" stroke="#F2C14E" stroke-width="1.5"/><rect x="97" y="76" width="24" height="4" rx="2" fill="#F2C14E"/>`, 109, 95));
@@ -555,11 +604,11 @@ function drawPicture(){
   const {g, W, H} = (KIND === "boat" ? drawBoat : KIND === "plane" ? drawPlane : drawHotel)();
   const box = document.getElementById("drawing"), top = box.scrollTop, parts = A.fields.filter(f => f.means);
   if (PART && !partOf(PART)) PART = null;
-  box.innerHTML = (parts.length ? `<p class="hint noprint">Tap ${parts.length > 1 ? "any part of the " + A.thing : labelOf(parts[0]).toLowerCase()} to see what it stands for.</p>` : "") + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your ${A.thing} with ${S.floors.length} ${A.levels.toLowerCase()}">${g}</svg><div class="partcard noprint" id="partCard" aria-live="polite"></div>` + (parts.length ? `<div class="chips noprint" id="partChips" style="margin-top:10px"></div>` : "") + legend() + `<p class="hint noprint">Tap a ${A.unit} in the drawing to fill it in.</p>`;
+  box.innerHTML = (parts.length ? `<p class="hint noprint">Tap ${parts.length > 1 ? "any part of the " + A.thing : labelOf(parts[0]).toLowerCase()} to see what it stands for.</p>` : "") + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your ${A.thing} with ${S.floors.length} ${A.levels.toLowerCase()}">${onPaint(S.theme.bg) === "#FFFFFF" ? BRUSH.replace("1.1 0 0 0 -.47", ".7 0 0 0 -.33") : BRUSH}<g class="art" filter="url(#brush)">${g}</g><g class="words" aria-hidden="true">${g}</g></svg><div class="partcard noprint" id="partCard" aria-live="polite"></div>` + (parts.length ? `<div class="chips noprint" id="partChips" style="margin-top:10px"></div>` : "") + legend() + `<p class="hint noprint">Tap a ${A.unit} in the drawing to fill it in.</p>`;
   parts.forEach(f => document.getElementById("partChips").append(el("button", {class:"chip", type:"button", "data-chip":f.key, "aria-pressed": PART === f.key ? "true" : "false", text:labelOf(f), onclick:() => { showPart(PART === f.key ? null : f.key); document.querySelector(`[data-chip="${f.key}"]`).focus({preventScroll:true}); }})));
-  document.querySelectorAll(".svgpart").forEach(n => n.addEventListener("click", () => showPart(n.dataset.part)));
+  document.querySelectorAll(".art .svgpart").forEach(n => n.addEventListener("click", () => showPart(n.dataset.part)));
   partCard(); box.scrollTop = top;
-  document.querySelectorAll(".svgroom").forEach(n => n.addEventListener("click", () => { S.selected = n.dataset.room; render(); document.getElementById("roomEditor").scrollIntoView({behavior:"smooth", block:"start"}); }));
+  document.querySelectorAll(".art .svgroom").forEach(n => n.addEventListener("click", () => { S.selected = n.dataset.room; render(); document.getElementById("roomEditor").scrollIntoView({behavior:"smooth", block:"start"}); }));
 }
 
 /* ================= chips widget ================= */
@@ -581,7 +630,7 @@ function chipPicker(options, chosen, onChange, placeholder){
 function renderPicker(){
   const p = document.getElementById("picker");
   p.querySelectorAll("button").forEach(b => b.remove());
-  Object.entries(PICTURES).forEach(([k, P]) => p.append(el("button", {class:"btn small", type:"button", "aria-pressed": k === KIND ? "true" : "false", text:`${P.emoji} ${P.label}`, onclick:() => switchTo(k)})));
+  Object.entries(PICTURES).forEach(([k, P]) => p.append(el("button", {class:"btn small", type:"button", "aria-pressed": k === KIND ? "true" : "false", text:P.label, onclick:() => switchTo(k)})));
 }
 function renderText(){
   const unit = A.unit, Lv = A.level;
@@ -693,7 +742,7 @@ document.getElementById("openFile").addEventListener("change", e => {
   f.text().then(t => { try {
     const d = JSON.parse(t); if (!Array.isArray(d.floors)) throw 0;
     const kind = d.kind in PICTURES ? d.kind : "hotel";
-    save(); KIND = kind; A = PICTURES[kind]; S = Object.assign(fresh(kind), d, {kind});
+    save(); KIND = kind; A = PICTURES[kind]; S = repaint(Object.assign(fresh(kind), d, {kind}));
     history.replaceState(null, "", "#" + kind); chatLog.innerHTML = ""; greet(); renderChatIdeas(); render();
   } catch(err){ alert("That file is not a saved Heart Hotel, Boat or Flight."); } });
   e.target.value = "";
